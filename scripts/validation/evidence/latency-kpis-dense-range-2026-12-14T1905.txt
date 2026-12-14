@@ -1,0 +1,4 @@
+Historical KPI queries over a densely populated 30-day range (2026-10-04..2026-11-02) — measured 2026-12-14 (La Paz), local stack
+GET /history/stats: 74 rows — n=20 mean 5.2 ms, p95 6.0 ms, max 6.6 ms
+GET /history/visits: 406 rows — n=20 mean 9.5 ms, p95 12.0 ms, max 13.8 ms
+Requirement RNF7: < 2 s for ranges up to 30 days. Data volume: 67,944 positions, 902 visit completions, 162 driver-day rows.

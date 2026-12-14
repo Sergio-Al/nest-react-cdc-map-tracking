@@ -1,0 +1,16 @@
+Arrival-detection validation — 2026-12-13 (La Paz)
+Simulated run through the live pipeline; 1 vehicle(s), GPS noise sd 6 m, seed 20261213
+
+1. Arrival detection: 3/3 reference events classified correctly = 100 % (target >= 95 %) MET
+     real stops detected: 2/2; pass-bys without false arrival: 1/1
+     detection latency after parking (s): mean 30, max 30
+     previous rule (first fix inside the fence), same fixes: 1/1 pass-bys recorded as arrivals → 66.7 %
+2. Dwell-time abs error (s): mean 19.8, p95 19.8, max 19.8 over 2 stops (target <= 180) MET
+     stops without a recorded departure: 0
+     previous rule, same fixes: mean 35.3, max 59.8
+3. Sequence compliance: 2/2 planned visits executed in planned order = 100 % (target >= 85 %) MET
+
+Per-event detail:
+  {"driver":"John Smith","intervalS":10,"seq":1,"customer":"Farmacia Bolivia","radiusM":80,"type":"stop","refArrival":"22:34:47","refDeparture":"22:35:57","refDwellS":70,"sysArrival":"22:34:47","sysDeparture":"22:36:17","sysDwellS":90,"detected":true,"detectionLatencyS":30,"dwellErrorS":20,"previousRuleDwellErrorS":60}
+  {"driver":"John Smith","intervalS":10,"seq":2,"customer":"Libreria Gisbert","radiusM":60,"type":"pass-by","window":"22:35:57–22:42:28","fixesInsideFence":5,"systemArrival":"none (correct)","previousRule":"false arrival"}
+  {"driver":"John Smith","intervalS":10,"seq":2,"customer":"Libreria Gisbert","radiusM":60,"type":"stop","refArrival":"22:44:28","refDeparture":"22:45:38","refDwellS":70,"sysArrival":"22:44:28","sysDeparture":"22:45:58","sysDwellS":90,"detected":true,"detectionLatencyS":30,"dwellErrorS":20,"previousRuleDwellErrorS":11}

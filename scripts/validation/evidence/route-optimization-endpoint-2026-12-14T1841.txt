@@ -1,0 +1,8 @@
+Optimize endpoint timing — 2026-12-14 (La Paz), tracking-service on branch feat/arrival-confirmation
+Request: POST /api/routes/:id/optimize on a temporary route with 15 pending visits
+(customers 1001–1015, open route from the Achachicala depot), solver limit 2 s.
+Wall time per call, 5 consecutive calls (ms): 2110, 2077, 2080, 2074, 2070 — mean 2082, max 2110
+Result of each call: 31,109 m, solver status OPTIMAL, feasible, 15 visits ordered.
+Includes: route + visit reads, OSRM table, OR-Tools solver, persisting the new order and ETAs.
+The temporary route was cancelled and its visits deleted afterwards.
+Measured on the development machine (local Docker stack), not on a production host.

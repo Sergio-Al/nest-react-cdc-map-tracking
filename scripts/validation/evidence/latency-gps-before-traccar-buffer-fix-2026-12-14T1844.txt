@@ -1,0 +1,17 @@
+GPS end-to-end latency BEFORE disabling Traccar's position buffer — 2026-12-14 18:44 (La Paz)
+Same script (scripts/validation/latency-measurements.mts), same machine, Traccar 6.11 with its
+default server.buffering.threshold (3000 ms). Console output of the run:
+
+GPS end to end — position sent to Traccar → position:update on the WebSocket (RNF1 < 500 ms, HU06 < 1 s)
+  sent 100, received 100, not received 0
+  n=100  mean 3084.29  p50 3080.2  p95 3136.87  p99 3140.58  max 3170.06 ms
+  under 500 ms: 0/100; under 1 s: 0/100
+  Traccar HTTP acknowledgement alone: n=100  mean 5.75  p50 4.87  p95 9.64  p99 11.55  max 44.3 ms
+
+Where the 3 s went: Traccar's own log shows it accepting each POST immediately and emitting the
+processed position 3 s later (e.g. POST with timestamp 22:45:51 UTC received at 22:45:51, position
+"time: 22:45:51" logged at 22:45:54). tracking-service took ~20 ms from webhook to WebSocket
+broadcast (backend log: "Position received" 18:45:53.212 → "Broadcast position" 18:45:53.233).
+Cause: Traccar holds positions for server.buffering.threshold (default 3000 ms) to reorder
+out-of-order fixes. Set to 0 in infrastructure/traccar/traccar.xml; see the later latency-*.txt
+for the figures after the change.
