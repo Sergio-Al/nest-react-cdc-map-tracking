@@ -37,6 +37,14 @@
     <!-- ─── Geocoder (optional – Nominatim / OSM) ─────────  -->
     <entry key='geocoder.enable'>false</entry>
 
+    <!-- ─── Position buffering ───────────────────────────── -->
+    <!-- Traccar holds every position for server.buffering.threshold ms (default
+         3000) to reorder out-of-order fixes before running its handlers and
+         forwarding. That adds a fixed ~3 s to the live map. 0 disables it:
+         positions are forwarded as they arrive (history is keyed by fix time,
+         so a late fix still lands in the right place). -->
+    <entry key='server.buffering.threshold'>0</entry>
+
     <!-- ─── Filtering (disabled for dev/testing) ────────── -->
     <entry key='filter.enable'>false</entry>
 
