@@ -301,40 +301,123 @@ describe('EnrichmentService', () => {
 
   describe('geofence auto-arrival', () => {
     const pendingVisit = { id: 'visit-1', status: 'pending', customerId: CUSTOMER.id };
+    const T0 = Date.parse('2026-08-23T12:00:00.000Z');
+    const atCustomer = { latitude: CUSTOMER.latitude, longitude: CUSTOMER.longitude };
+    // ~555 m north of the customer — well outside the 100 m fence.
+    const outside = { latitude: CUSTOMER.latitude + 0.005, longitude: CUSTOMER.longitude };
 
-    it('auto-marks the next pending visit as arrived when entering the geofence', async () => {
+    /** A fix `sec` seconds after T0 (device time drives the confirmation window). */
+    const fix = (sec: number, raw: Partial<RawGpsPosition>) =>
+      payloadFor({ ...raw, deviceTime: new Date(T0 + sec * 1000).toISOString() });
+
+    beforeEach(() => {
+      jest.setSystemTime(T0);
       visitsService.getNextVisitForDriver.mockResolvedValue(pendingVisit);
       customerCache.getById.mockResolvedValue(CUSTOMER);
+    });
 
-      // Position exactly at the customer → inside the 100 m fence
-      await handler(payloadFor({ latitude: CUSTOMER.latitude, longitude: CUSTOMER.longitude }));
+    it('does not arrive on a single fix inside the geofence', async () => {
+      await handler(fix(0, { ...atCustomer, speed: 0 }));
 
-      expect(visitsService.markArrived).toHaveBeenCalledWith('visit-1');
+      expect(visitsService.markArrived).not.toHaveBeenCalled();
       const enriched = publishedEnriched();
       expect(enriched.insideGeofence).toBe(true);
       expect(enriched.geofenceCustomerId).toBe(CUSTOMER.id);
-      expect(enriched.visitAutoArrival).toBe(true);
+      expect(enriched.visitAutoArrival).toBe(false);
+    });
+
+    it('arrives once the driver has been stopped inside the fence for the confirmation window', async () => {
+      await handler(fix(0, { ...atCustomer, speed: 0 }));
+      await handler(fix(10, { ...atCustomer, speed: 2 }));
+      expect(visitsService.markArrived).not.toHaveBeenCalled();
+
+      await handler(fix(20, { ...atCustomer, speed: 0 }));
+
+      // Dated at the moment the driver stopped, not at the confirming fix.
+      expect(visitsService.markArrived).toHaveBeenCalledWith('visit-1', new Date(T0));
+      const lastPublished = JSON.parse(kafkaProducer.produce.mock.calls.at(-1)![1].value);
+      expect(lastPublished.visitAutoArrival).toBe(true);
+    });
+
+    it('confirms with two fixes at a 30 s reporting interval', async () => {
+      await handler(fix(0, { ...atCustomer, speed: 0 }));
+      await handler(fix(30, { ...atCustomer, speed: 0 }));
+
+      expect(visitsService.markArrived).toHaveBeenCalledWith('visit-1', new Date(T0));
+    });
+
+    it('does not arrive a vehicle that drives through the fence without stopping (pass-by)', async () => {
+      await handler(fix(0, outside));
+      await handler(fix(5, { ...atCustomer, speed: 30 }));
+      await handler(fix(10, { ...atCustomer, speed: 28 }));
+      await handler(fix(15, { ...atCustomer, speed: 32 }));
+      await handler(fix(20, outside));
+      await handler(fix(25, outside));
+
+      expect(visitsService.markArrived).not.toHaveBeenCalled();
+    });
+
+    it('does not arrive on a brief slow-down inside the fence', async () => {
+      await handler(fix(0, { ...atCustomer, speed: 25 }));
+      await handler(fix(5, { ...atCustomer, speed: 3 })); // speed bump
+      await handler(fix(10, { ...atCustomer, speed: 4 }));
+      await handler(fix(15, { ...atCustomer, speed: 22 })); // moving again → stop window resets
+      await handler(fix(20, { ...atCustomer, speed: 3 }));
+      await handler(fix(25, outside));
+
+      expect(visitsService.markArrived).not.toHaveBeenCalled();
+    });
+
+    it('forgets the candidate when the driver leaves the fence, so a pass-by does not shorten a later stop', async () => {
+      await handler(fix(0, { ...atCustomer, speed: 0 }));
+      await handler(fix(10, outside)); // left before the stop was confirmed
+      await handler(fix(300, { ...atCustomer, speed: 0 })); // comes back later
+      expect(visitsService.markArrived).not.toHaveBeenCalled();
+
+      await handler(fix(320, { ...atCustomer, speed: 0 }));
+      expect(visitsService.markArrived).toHaveBeenCalledWith('visit-1', new Date(T0 + 300_000));
+    });
+
+    it('arrives after a sustained dwell inside the fence even if the reported speed never drops', async () => {
+      for (let sec = 0; sec < 120; sec += 30) {
+        await handler(fix(sec, { ...atCustomer, speed: 9 }));
+      }
+      expect(visitsService.markArrived).not.toHaveBeenCalled();
+
+      await handler(fix(120, { ...atCustomer, speed: 9 }));
+      // Dwell path dates the arrival at the entry into the fence.
+      expect(visitsService.markArrived).toHaveBeenCalledWith('visit-1', new Date(T0));
     });
 
     it('also auto-arrives from en_route status', async () => {
       visitsService.getNextVisitForDriver.mockResolvedValue({ ...pendingVisit, status: 'en_route' });
-      customerCache.getById.mockResolvedValue(CUSTOMER);
 
-      await handler(payloadFor({}));
+      await handler(fix(0, { ...atCustomer, speed: 0 }));
+      await handler(fix(20, { ...atCustomer, speed: 0 }));
 
-      expect(visitsService.markArrived).toHaveBeenCalledWith('visit-1');
+      expect(visitsService.markArrived).toHaveBeenCalledWith('visit-1', new Date(T0));
+    });
+
+    it('falls back to the server clock when the fix timestamp is implausible', async () => {
+      const stale = { ...atCustomer, speed: 0, deviceTime: '2020-01-01T00:00:00.000Z' };
+      await handler(payloadFor(stale));
+      jest.setSystemTime(T0 + 25_000);
+      await handler(payloadFor(stale));
+
+      expect(visitsService.markArrived).toHaveBeenCalledWith('visit-1', new Date(T0));
     });
 
     it('does not auto-arrive while a visit is already in progress at the fence', async () => {
       // Current visit wins as the proximity target; no pending "next" transition to fire
+      visitsService.getNextVisitForDriver.mockResolvedValue(null);
       visitsService.getCurrentVisitForDriver.mockResolvedValue({
         id: 'visit-0',
         status: 'in_progress',
         customerId: CUSTOMER.id,
       });
-      customerCache.getById.mockResolvedValue(CUSTOMER);
 
-      await handler(payloadFor({}));
+      await handler(fix(0, { ...atCustomer, speed: 0 }));
+      await handler(fix(30, { ...atCustomer, speed: 0 }));
 
       expect(visitsService.markArrived).not.toHaveBeenCalled();
       expect(publishedEnriched().insideGeofence).toBe(true);
@@ -353,22 +436,21 @@ describe('EnrichmentService', () => {
         status: 'pending',
         customerId: 99,
       });
-      customerCache.getById.mockResolvedValue(CUSTOMER);
 
-      await handler(payloadFor({ latitude: CUSTOMER.latitude, longitude: CUSTOMER.longitude }));
+      await handler(fix(0, { ...atCustomer, speed: 0 }));
+      await handler(fix(30, { ...atCustomer, speed: 0 }));
 
       expect(visitsService.markArrived).not.toHaveBeenCalled();
       expect(publishedEnriched().visitAutoArrival).toBe(false);
     });
 
     it('survives a markArrived failure and reports visitAutoArrival=false', async () => {
-      visitsService.getNextVisitForDriver.mockResolvedValue(pendingVisit);
-      customerCache.getById.mockResolvedValue(CUSTOMER);
       visitsService.markArrived.mockRejectedValue(new Error('db down'));
 
-      await expect(handler(payloadFor({}))).resolves.toBeUndefined();
+      await handler(fix(0, { ...atCustomer, speed: 0 }));
+      await expect(handler(fix(20, { ...atCustomer, speed: 0 }))).resolves.toBeUndefined();
 
-      const enriched = publishedEnriched();
+      const enriched = JSON.parse(kafkaProducer.produce.mock.calls.at(-1)![1].value);
       expect(enriched.insideGeofence).toBe(true);
       expect(enriched.visitAutoArrival).toBe(false);
     });
@@ -393,7 +475,19 @@ describe('EnrichmentService', () => {
       expect(visitsService.markDeparted).not.toHaveBeenCalled();
 
       await handler(payloadFor(farAway));
-      expect(visitsService.markDeparted).toHaveBeenCalledWith('visit-1');
+      expect(visitsService.markDeparted).toHaveBeenCalledWith('visit-1', expect.any(Date));
+    });
+
+    it('dates the departure at the first fix of the outside streak', async () => {
+      const T0 = Date.parse('2026-08-23T12:00:00.000Z');
+      jest.setSystemTime(T0);
+      for (const sec of [0, 30, 60]) {
+        await handler(
+          payloadFor({ ...farAway, deviceTime: new Date(T0 + sec * 1000).toISOString() }),
+        );
+      }
+
+      expect(visitsService.markDeparted).toHaveBeenCalledWith('visit-1', new Date(T0));
     });
 
     it('resets the streak when a fix lands back inside the fence', async () => {

@@ -29,6 +29,25 @@ const TIMESCALE_FLUSH_THRESHOLD = 100;
 // so GPS jitter at the fence edge doesn't depart a driver who's still parked.
 const DEPARTURE_MARGIN_M = 50;
 const DEPARTURE_CONSECUTIVE_FIXES = 3;
+// Auto-arrival confirmation: entering the fence is not enough — a vehicle that
+// merely drives past the customer must not count as a visit. The arrival is
+// confirmed once the driver has been STOPPED inside the fence (speed at or
+// below ARRIVAL_MAX_SPEED_KMH on every fix) for ARRIVAL_MIN_STOP_S, or has
+// stayed inside it for ARRIVAL_MIN_DWELL_S whatever the speed (covers devices
+// that report a noisy/absent speed while parked). Time-based rather than
+// fix-count-based so it behaves the same at 5 s and 30 s reporting intervals.
+const ARRIVAL_MAX_SPEED_KMH = 5;
+const ARRIVAL_MIN_STOP_S = 20;
+const ARRIVAL_MIN_DWELL_S = 120;
+// A fix timestamp further than this from the server clock is not trusted for
+// backdating arrival/departure times (device clock skew, replayed buffers).
+const MAX_FIX_CLOCK_SKEW_MS = 10 * 60 * 1000;
+
+/** Per-visit arrival candidate: when the driver entered the fence / stopped in it. */
+interface ArrivalCandidate {
+  insideSinceMs: number;
+  stoppedSinceMs: number | null;
+}
 
 @Injectable()
 export class EnrichmentService implements OnModuleInit, OnModuleDestroy {
@@ -47,7 +66,10 @@ export class EnrichmentService implements OnModuleInit, OnModuleDestroy {
   private activeDrivers = new Set<string>();
 
   /** Consecutive outside-fence fixes per on-site visit id (auto-departure hysteresis). */
-  private departureStreaks = new Map<string, number>();
+  private departureStreaks = new Map<string, { count: number; firstOutsideMs: number }>();
+
+  /** Unconfirmed arrivals per visit id (driver inside the fence, stop not yet confirmed). */
+  private arrivalCandidates = new Map<string, ArrivalCandidate>();
 
   /** Buffer of enriched rows pending a batched TimescaleDB write. */
   private timescaleBuffer: EnrichedPositionRow[] = [];
@@ -173,6 +195,7 @@ export class EnrichmentService implements OnModuleInit, OnModuleDestroy {
     }
 
     const { driverId, tenantId, name: driverName } = driverInfo;
+    const fixTimeMs = this.resolveFixTimeMs(raw);
 
     // 2. Get route & visit context. Route lookup is id-only (no visits eager-
     //    load) since the hot path only needs the id.
@@ -215,33 +238,40 @@ export class EnrichmentService implements OnModuleInit, OnModuleDestroy {
           customer.geofenceRadiusMeters,
         );
 
+        const arrivable =
+          nextVisit != null &&
+          targetVisit === nextVisit &&
+          (nextVisit.status === 'pending' || nextVisit.status === 'en_route');
+
         if (insideGeofence) {
           geofenceCustomerId = customer.id;
-          // Auto-arrival: if next visit is pending/en_route and driver entered
-          // ITS geofence. While a visit is in progress the fence being checked
-          // is the current stop's — arriving the next visit there would cascade
-          // down the whole route while the driver is still parked.
-          if (
-            nextVisit &&
-            targetVisit === nextVisit &&
-            (nextVisit.status === 'pending' || nextVisit.status === 'en_route')
-          ) {
-            try {
-              await this.visitsService.markArrived(nextVisit.id);
-              visitAutoArrival = true;
-              this.logger.log(
-                `Auto-arrival: driver ${driverName} arrived at ${customer.name} (visit ${nextVisit.id})`,
-              );
-            } catch (err) {
-              this.logger.error(`Failed auto-arrival for visit ${nextVisit.id}`, err);
+          // Auto-arrival: the next visit is pending/en_route and the driver is
+          // inside ITS geofence. While a visit is in progress the fence being
+          // checked is the current stop's — arriving the next visit there would
+          // cascade down the whole route while the driver is still parked.
+          if (arrivable) {
+            const arrivedAtMs = this.confirmArrival(nextVisit!.id, raw.speed, fixTimeMs);
+            if (arrivedAtMs != null) {
+              try {
+                await this.visitsService.markArrived(nextVisit!.id, new Date(arrivedAtMs));
+                visitAutoArrival = true;
+                this.logger.log(
+                  `Auto-arrival: driver ${driverName} arrived at ${customer.name} (visit ${nextVisit!.id})`,
+                );
+              } catch (err) {
+                this.logger.error(`Failed auto-arrival for visit ${nextVisit!.id}`, err);
+              }
             }
           }
+        } else if (arrivable) {
+          // Left the fence without a confirmed stop: a pass-by, not a visit.
+          this.arrivalCandidates.delete(nextVisit!.id);
         }
       }
     }
 
     // 3b. Auto-departure from the stop the driver is parked at
-    await this.checkDeparture(driverId, driverName, raw.latitude, raw.longitude);
+    await this.checkDeparture(driverId, driverName, raw.latitude, raw.longitude, fixTimeMs);
 
     // 4. Build enriched position
     const enriched: EnrichedPosition = {
@@ -296,6 +326,49 @@ export class EnrichmentService implements OnModuleInit, OnModuleDestroy {
     await this.ensureDriverActive(driverId);
   }
 
+  // ── Geofence auto-arrival confirmation ───────────────────
+
+  /** GPS fix time in ms; falls back to the server clock when missing or implausible. */
+  private resolveFixTimeMs(raw: RawGpsPosition): number {
+    const now = Date.now();
+    const parsed = Date.parse(raw.deviceTime || raw.fixTime || raw.serverTime || '');
+    if (Number.isNaN(parsed) || Math.abs(now - parsed) > MAX_FIX_CLOCK_SKEW_MS) return now;
+    return parsed;
+  }
+
+  /**
+   * Feed one inside-the-fence fix for an arrivable visit. Returns the arrival
+   * time (ms) once the stop is confirmed, otherwise null. The arrival is dated
+   * at the moment the driver stopped (or entered the fence, for the dwell path),
+   * not at the later fix that confirmed it.
+   */
+  private confirmArrival(visitId: string, speedKmh: number, fixTimeMs: number): number | null {
+    let candidate = this.arrivalCandidates.get(visitId);
+    if (!candidate || fixTimeMs < candidate.insideSinceMs) {
+      candidate = { insideSinceMs: fixTimeMs, stoppedSinceMs: null };
+      this.arrivalCandidates.set(visitId, candidate);
+    }
+
+    if (speedKmh <= ARRIVAL_MAX_SPEED_KMH) {
+      candidate.stoppedSinceMs ??= fixTimeMs;
+    } else {
+      candidate.stoppedSinceMs = null;
+    }
+
+    let arrivedAtMs: number | null = null;
+    if (
+      candidate.stoppedSinceMs != null &&
+      fixTimeMs - candidate.stoppedSinceMs >= ARRIVAL_MIN_STOP_S * 1000
+    ) {
+      arrivedAtMs = candidate.stoppedSinceMs;
+    } else if (fixTimeMs - candidate.insideSinceMs >= ARRIVAL_MIN_DWELL_S * 1000) {
+      arrivedAtMs = candidate.insideSinceMs;
+    }
+
+    if (arrivedAtMs != null) this.arrivalCandidates.delete(visitId);
+    return arrivedAtMs;
+  }
+
   // ── Geofence auto-departure ──────────────────────────────
 
   /**
@@ -307,6 +380,7 @@ export class EnrichmentService implements OnModuleInit, OnModuleDestroy {
     driverName: string,
     latitude: number,
     longitude: number,
+    fixTimeMs: number,
   ): Promise<void> {
     try {
       const onSite = await this.visitsService.getOnSiteVisitForDriver(driverId);
@@ -326,14 +400,20 @@ export class EnrichmentService implements OnModuleInit, OnModuleDestroy {
         return;
       }
 
-      const streak = (this.departureStreaks.get(onSite.id) ?? 0) + 1;
-      if (streak < DEPARTURE_CONSECUTIVE_FIXES) {
+      const prev = this.departureStreaks.get(onSite.id);
+      const streak = {
+        count: (prev?.count ?? 0) + 1,
+        firstOutsideMs: prev?.firstOutsideMs ?? fixTimeMs,
+      };
+      if (streak.count < DEPARTURE_CONSECUTIVE_FIXES) {
         this.departureStreaks.set(onSite.id, streak);
         return;
       }
 
+      // Dated at the first fix of the outside streak — when the driver actually
+      // left — not at the fix that confirmed it.
       this.departureStreaks.delete(onSite.id);
-      await this.visitsService.markDeparted(onSite.id);
+      await this.visitsService.markDeparted(onSite.id, new Date(streak.firstOutsideMs));
       this.logger.log(
         `Auto-departure: driver ${driverName} left ${customer.name} (visit ${onSite.id})`,
       );
