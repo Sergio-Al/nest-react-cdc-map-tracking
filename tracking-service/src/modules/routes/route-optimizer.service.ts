@@ -161,7 +161,11 @@ export class RouteOptimizerService {
       depot: 0,
       num_vehicles: 1,
       max_route_duration: null,  // no limit for now
-      solver_time_limit_seconds: 5,
+      // Guided local search never stops early — it always spends the whole
+      // limit. Routes of up to 15 stops reach the same solution with 1 s
+      // (scripts/validation/route-optimization-comparison.mts), so 2 s keeps a
+      // margin without making the dispatcher wait.
+      solver_time_limit_seconds: 2,
       return_to_depot: route.returnToDepot,
     });
 
