@@ -132,6 +132,7 @@ export class VisitsService {
     dto: UpdateVisitStatusDto,
     tenantId?: string,
     idempotencyKey?: string,
+    occurredAt?: Date,
   ): Promise<PlannedVisit> {
     const visit = await this.findById(id, tenantId);
 
@@ -151,7 +152,9 @@ export class VisitsService {
     const previousStatus = visit.status;
     visit.status = dto.status;
     if (dto.notes) visit.notes = dto.notes;
-    const now = new Date();
+    // Geofence transitions pass the GPS fix time the event really happened at
+    // (detection lags it by the confirmation window); manual ones use the clock.
+    const now = occurredAt ?? new Date();
 
     switch (dto.status) {
       case 'arrived': {
@@ -225,8 +228,8 @@ export class VisitsService {
   /**
    * Auto-arrival: called by enrichment service when driver enters customer geofence
    */
-  async markArrived(id: string): Promise<PlannedVisit> {
-    return this.updateStatus(id, { status: 'arrived' });
+  async markArrived(id: string, arrivedAt?: Date): Promise<PlannedVisit> {
+    return this.updateStatus(id, { status: 'arrived' }, undefined, undefined, arrivedAt);
   }
 
   /**
@@ -248,11 +251,13 @@ export class VisitsService {
   /**
    * Auto-departure: called when driver leaves customer geofence
    */
-  async markDeparted(id: string): Promise<void> {
+  async markDeparted(id: string, departedAt?: Date): Promise<void> {
     const visit = await this.findById(id);
     const onSite = ['arrived', 'in_progress', 'completed'].includes(visit.status);
     if (onSite && visit.arrivedAt && !visit.departedAt) {
-      visit.departedAt = new Date();
+      // Never before the arrival (out-of-order or skewed fix timestamps).
+      const at = departedAt ?? new Date();
+      visit.departedAt = at < visit.arrivedAt ? visit.arrivedAt : at;
       await this.visitRepo.save(visit);
       this.logger.log(`Visit ${id} departed (status=${visit.status})`);
     }

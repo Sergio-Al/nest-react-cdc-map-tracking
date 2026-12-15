@@ -1,0 +1,55 @@
+Route-optimization comparison — 2026-12-14T22:38:06.038Z
+Depot: Deposito Industrial Achachicala. Distances/times: OSRM over OpenStreetMap (free-flow, no traffic, no elevation).
+Solver: OR-Tools, distance cost, PATH_CHEAPEST_ARC + GUIDED_LOCAL_SEARCH, 10 min service per stop.
+
+8 stops — round trip (returns to depot)
+  manual, registration order : 51.77 km, 82.1 min driving
+  manual, grouped by zone    : 51.29 km, 81.5 min driving
+  manual, nearest neighbour  : 39.78 km, 66.6 min driving
+  manual, random (n=1000)   : mean 59.71 km, 91.1 min (best 35.91 km, worst 76.54 km)
+  optimized (OR-Tools)       : 33.16 km, 56.2 min driving
+  reduction vs registration  : 35.9 % km, 31.6 % min
+  reduction vs zone-grouped  : 35.3 % km, 31 % min
+  reduction vs nearest neigh.: 16.6 % km, 15.6 % min
+  reduction vs random mean   : 44.5 % km, 38.4 % min
+  solution by solver limit   : 1s→33.16 km, 2s→33.16 km, 5s→33.16 km
+  optimization time (OSRM table + solver @2s): mean 2018 ms, max 2020 ms (OSRM table alone 14 ms)
+
+8 stops — open (ends at last stop)
+  manual, registration order : 47.27 km, 73.5 min driving
+  manual, grouped by zone    : 39.39 km, 62 min driving
+  manual, nearest neighbour  : 28.01 km, 47.4 min driving
+  manual, random (n=1000)   : mean 50.76 km, 76.3 min (best 22.93 km, worst 70.65 km)
+  optimized (OR-Tools)       : 22.22 km, 38.2 min driving
+  reduction vs registration  : 53 % km, 48.1 % min
+  reduction vs zone-grouped  : 43.6 % km, 38.4 % min
+  reduction vs nearest neigh.: 20.7 % km, 19.4 % min
+  reduction vs random mean   : 56.2 % km, 50 % min
+  solution by solver limit   : 1s→22.22 km, 2s→22.22 km, 5s→22.22 km
+  optimization time (OSRM table + solver @2s): mean 2017 ms, max 2018 ms (OSRM table alone 13 ms)
+
+15 stops — round trip (returns to depot)
+  manual, registration order : 94.34 km, 150.6 min driving
+  manual, grouped by zone    : 90.26 km, 140.8 min driving
+  manual, nearest neighbour  : 55.38 km, 98.4 min driving
+  manual, random (n=1000)   : mean 103.93 km, 159.5 min (best 63.01 km, worst 135.77 km)
+  optimized (OR-Tools)       : 42.59 km, 80.7 min driving
+  reduction vs registration  : 54.9 % km, 46.4 % min
+  reduction vs zone-grouped  : 52.8 % km, 42.7 % min
+  reduction vs nearest neigh.: 23.1 % km, 18 % min
+  reduction vs random mean   : 59 % km, 49.4 % min
+  solution by solver limit   : 1s→42.59 km, 2s→42.59 km, 5s→42.59 km
+  optimization time (OSRM table + solver @2s): mean 2025 ms, max 2027 ms (OSRM table alone 22 ms)
+
+15 stops — open (ends at last stop)
+  manual, registration order : 89.72 km, 141.5 min driving
+  manual, grouped by zone    : 85.73 km, 132.2 min driving
+  manual, nearest neighbour  : 40.19 km, 72.8 min driving
+  manual, random (n=1000)   : mean 97.02 km, 147.2 min (best 59.53 km, worst 128.97 km)
+  optimized (OR-Tools)       : 31.11 km, 60.6 min driving
+  reduction vs registration  : 65.3 % km, 57.1 % min
+  reduction vs zone-grouped  : 63.7 % km, 54.1 % min
+  reduction vs nearest neigh.: 22.6 % km, 16.7 % min
+  reduction vs random mean   : 67.9 % km, 58.8 % min
+  solution by solver limit   : 1s→31.11 km, 2s→31.11 km, 5s→31.11 km
+  optimization time (OSRM table + solver @2s): mean 2025 ms, max 2027 ms (OSRM table alone 21 ms)

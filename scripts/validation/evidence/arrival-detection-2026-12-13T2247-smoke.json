@@ -1,0 +1,123 @@
+{
+  "summary": {
+    "run": {
+      "startedAt": "2026-12-14T02:27:56.438Z",
+      "finishedAt": "2026-12-14T02:47:24.197Z",
+      "localDate": "2026-12-13",
+      "seed": "20261213",
+      "smoke": true,
+      "kind": "simulated run through the live pipeline (OsmAnd → Traccar → Kafka → enrichment → PostgreSQL)",
+      "gpsNoiseSdM": 6,
+      "drivers": [
+        {
+          "driver": "John Smith",
+          "device": "ABC-1234",
+          "fixIntervalS": 10,
+          "routeId": "71eec5e3-4e11-4c14-8efa-50e2ec79a39e",
+          "fixesSent": 116
+        }
+      ]
+    },
+    "arrivalDetection": {
+      "referenceEvents": 3,
+      "correctlyClassified": 3,
+      "accuracyPct": 100,
+      "targetPct": 95,
+      "met": true,
+      "realStops": 2,
+      "realStopsDetected": 2,
+      "passBys": 1,
+      "passBysWithoutFalseArrival": 1,
+      "detectionLatencyS": {
+        "n": 2,
+        "mean": 30,
+        "p95": 30,
+        "max": 30
+      },
+      "previousRule": {
+        "passBysWithFalseArrival": 1,
+        "accuracyPct": 66.7
+      }
+    },
+    "dwellTime": {
+      "absErrorS": {
+        "n": 2,
+        "mean": 19.8,
+        "p95": 19.8,
+        "max": 19.8
+      },
+      "arrivalTimeAbsErrorS": {
+        "n": 2,
+        "mean": 0.6,
+        "p95": 0.7,
+        "max": 0.7
+      },
+      "stopsWithoutDeparture": 0,
+      "targetMaxS": 180,
+      "met": true,
+      "previousRuleAbsErrorS": {
+        "n": 2,
+        "mean": 35.3,
+        "p95": 59.8,
+        "max": 59.8
+      }
+    },
+    "sequenceCompliance": {
+      "plannedVisits": 2,
+      "executedInPlannedOrder": 2,
+      "pct": 100,
+      "targetPct": 85,
+      "met": true
+    }
+  },
+  "events": [
+    {
+      "driver": "John Smith",
+      "intervalS": 10,
+      "seq": 1,
+      "customer": "Farmacia Bolivia",
+      "radiusM": 80,
+      "type": "stop",
+      "refArrival": "22:34:47",
+      "refDeparture": "22:35:57",
+      "refDwellS": 70,
+      "sysArrival": "22:34:47",
+      "sysDeparture": "22:36:17",
+      "sysDwellS": 90,
+      "detected": true,
+      "detectionLatencyS": 30,
+      "dwellErrorS": 20,
+      "previousRuleDwellErrorS": 60
+    },
+    {
+      "driver": "John Smith",
+      "intervalS": 10,
+      "seq": 2,
+      "customer": "Libreria Gisbert",
+      "radiusM": 60,
+      "type": "pass-by",
+      "window": "22:35:57–22:42:28",
+      "fixesInsideFence": 5,
+      "systemArrival": "none (correct)",
+      "previousRule": "false arrival"
+    },
+    {
+      "driver": "John Smith",
+      "intervalS": 10,
+      "seq": 2,
+      "customer": "Libreria Gisbert",
+      "radiusM": 60,
+      "type": "stop",
+      "refArrival": "22:44:28",
+      "refDeparture": "22:45:38",
+      "refDwellS": 70,
+      "sysArrival": "22:44:28",
+      "sysDeparture": "22:45:58",
+      "sysDwellS": 90,
+      "detected": true,
+      "detectionLatencyS": 30,
+      "dwellErrorS": 20,
+      "previousRuleDwellErrorS": 11
+    }
+  ]
+}

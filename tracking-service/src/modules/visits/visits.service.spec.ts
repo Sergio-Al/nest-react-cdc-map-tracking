@@ -341,6 +341,15 @@ describe('VisitsService', () => {
       expect(result.status).toBe('arrived');
       expect(result.arrivedAt).toBeInstanceOf(Date);
     });
+
+    it('stamps the arrival at the GPS time the stop began when one is given', async () => {
+      visitRepo.findOne.mockResolvedValue(makeVisit({ status: 'pending' }));
+      const stoppedAt = new Date('2026-09-26T14:00:00Z');
+
+      const result = await service.markArrived('visit-1', stoppedAt);
+
+      expect(result.arrivedAt).toEqual(stoppedAt);
+    });
   });
 
   describe('markDeparted', () => {
@@ -364,6 +373,18 @@ describe('VisitsService', () => {
       expect(visitRepo.save).toHaveBeenCalledWith(
         expect.objectContaining({ status: 'completed', departedAt: expect.any(Date) }),
       );
+    });
+
+    it('uses the given GPS departure time, never earlier than the arrival', async () => {
+      visitRepo.findOne.mockResolvedValue(makeVisit({ status: 'arrived', arrivedAt }));
+      const leftAt = new Date('2026-09-26T14:08:00Z');
+      await service.markDeparted('visit-1', leftAt);
+      expect(visitRepo.save).toHaveBeenCalledWith(expect.objectContaining({ departedAt: leftAt }));
+
+      visitRepo.save.mockClear();
+      visitRepo.findOne.mockResolvedValue(makeVisit({ status: 'arrived', arrivedAt }));
+      await service.markDeparted('visit-1', new Date('2026-09-26T13:59:00Z'));
+      expect(visitRepo.save).toHaveBeenCalledWith(expect.objectContaining({ departedAt: arrivedAt }));
     });
 
     it('never overwrites an existing departure', async () => {

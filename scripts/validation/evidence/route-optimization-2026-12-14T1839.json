@@ -1,0 +1,475 @@
+{
+  "generatedAt": "2026-12-14T22:39:18.705Z",
+  "results": [
+    {
+      "case": "8 stops",
+      "routeType": "round trip (returns to depot)",
+      "manual": {
+        "registrationOrder": {
+          "km": 51.77,
+          "min": 82.1
+        },
+        "groupedByZone": {
+          "km": 51.29,
+          "min": 81.5,
+          "order": [
+            1002,
+            1003,
+            1001,
+            1005,
+            1008,
+            1006,
+            1004,
+            1007
+          ]
+        },
+        "nearestNeighbour": {
+          "km": 39.78,
+          "min": 66.6,
+          "order": [
+            1001,
+            1008,
+            1005,
+            1004,
+            1006,
+            1007,
+            1002,
+            1003
+          ]
+        },
+        "randomOrders": {
+          "n": 1000,
+          "meanKm": 59.71,
+          "meanMin": 91.1,
+          "bestKm": 35.91,
+          "worstKm": 76.54
+        }
+      },
+      "optimized": {
+        "km": 33.16,
+        "min": 56.2,
+        "order": [
+          1004,
+          1002,
+          1003,
+          1007,
+          1005,
+          1008,
+          1006,
+          1001
+        ]
+      },
+      "reductionPct": {
+        "vsRegistrationOrder": {
+          "km": 35.9,
+          "min": 31.6
+        },
+        "vsGroupedByZone": {
+          "km": 35.3,
+          "min": 31
+        },
+        "vsNearestNeighbour": {
+          "km": 16.6,
+          "min": 15.6
+        },
+        "vsRandomMean": {
+          "km": 44.5,
+          "min": 38.4
+        }
+      },
+      "solutionBySolverTimeLimit": [
+        {
+          "limitS": 1,
+          "km": 33.16,
+          "min": 56.2,
+          "solverMs": 1011,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 2,
+          "km": 33.16,
+          "min": 56.2,
+          "solverMs": 2004,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 5,
+          "km": 33.16,
+          "min": 56.2,
+          "solverMs": 5004,
+          "status": "OPTIMAL"
+        }
+      ],
+      "optimizationTimeMs": {
+        "note": "OSRM table + solver with the backend's 2 s limit; guided local search always uses the whole limit",
+        "repeats": 5,
+        "mean": 2018,
+        "max": 2020,
+        "osrmTableMs": 14
+      }
+    },
+    {
+      "case": "8 stops",
+      "routeType": "open (ends at last stop)",
+      "manual": {
+        "registrationOrder": {
+          "km": 47.27,
+          "min": 73.5
+        },
+        "groupedByZone": {
+          "km": 39.39,
+          "min": 62,
+          "order": [
+            1002,
+            1003,
+            1001,
+            1005,
+            1008,
+            1006,
+            1004,
+            1007
+          ]
+        },
+        "nearestNeighbour": {
+          "km": 28.01,
+          "min": 47.4,
+          "order": [
+            1001,
+            1008,
+            1005,
+            1004,
+            1006,
+            1007,
+            1002,
+            1003
+          ]
+        },
+        "randomOrders": {
+          "n": 1000,
+          "meanKm": 50.76,
+          "meanMin": 76.3,
+          "bestKm": 22.93,
+          "worstKm": 70.65
+        }
+      },
+      "optimized": {
+        "km": 22.22,
+        "min": 38.2,
+        "order": [
+          1001,
+          1006,
+          1005,
+          1008,
+          1004,
+          1002,
+          1003,
+          1007
+        ]
+      },
+      "reductionPct": {
+        "vsRegistrationOrder": {
+          "km": 53,
+          "min": 48.1
+        },
+        "vsGroupedByZone": {
+          "km": 43.6,
+          "min": 38.4
+        },
+        "vsNearestNeighbour": {
+          "km": 20.7,
+          "min": 19.4
+        },
+        "vsRandomMean": {
+          "km": 56.2,
+          "min": 50
+        }
+      },
+      "solutionBySolverTimeLimit": [
+        {
+          "limitS": 1,
+          "km": 22.22,
+          "min": 38.2,
+          "solverMs": 1005,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 2,
+          "km": 22.22,
+          "min": 38.2,
+          "solverMs": 2009,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 5,
+          "km": 22.22,
+          "min": 38.2,
+          "solverMs": 5004,
+          "status": "OPTIMAL"
+        }
+      ],
+      "optimizationTimeMs": {
+        "note": "OSRM table + solver with the backend's 2 s limit; guided local search always uses the whole limit",
+        "repeats": 5,
+        "mean": 2017,
+        "max": 2018,
+        "osrmTableMs": 13
+      }
+    },
+    {
+      "case": "15 stops",
+      "routeType": "round trip (returns to depot)",
+      "manual": {
+        "registrationOrder": {
+          "km": 94.34,
+          "min": 150.6
+        },
+        "groupedByZone": {
+          "km": 90.26,
+          "min": 140.8,
+          "order": [
+            1002,
+            1003,
+            1012,
+            1001,
+            1005,
+            1008,
+            1015,
+            1010,
+            1006,
+            1004,
+            1009,
+            1011,
+            1007,
+            1013,
+            1014
+          ]
+        },
+        "nearestNeighbour": {
+          "km": 55.38,
+          "min": 98.4,
+          "order": [
+            1014,
+            1001,
+            1015,
+            1008,
+            1005,
+            1013,
+            1004,
+            1006,
+            1012,
+            1009,
+            1011,
+            1007,
+            1002,
+            1003,
+            1010
+          ]
+        },
+        "randomOrders": {
+          "n": 1000,
+          "meanKm": 103.93,
+          "meanMin": 159.5,
+          "bestKm": 63.01,
+          "worstKm": 135.77
+        }
+      },
+      "optimized": {
+        "km": 42.59,
+        "min": 80.7,
+        "order": [
+          1014,
+          1004,
+          1003,
+          1010,
+          1002,
+          1007,
+          1011,
+          1009,
+          1013,
+          1005,
+          1008,
+          1006,
+          1012,
+          1015,
+          1001
+        ]
+      },
+      "reductionPct": {
+        "vsRegistrationOrder": {
+          "km": 54.9,
+          "min": 46.4
+        },
+        "vsGroupedByZone": {
+          "km": 52.8,
+          "min": 42.7
+        },
+        "vsNearestNeighbour": {
+          "km": 23.1,
+          "min": 18
+        },
+        "vsRandomMean": {
+          "km": 59,
+          "min": 49.4
+        }
+      },
+      "solutionBySolverTimeLimit": [
+        {
+          "limitS": 1,
+          "km": 42.59,
+          "min": 80.7,
+          "solverMs": 1004,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 2,
+          "km": 42.59,
+          "min": 80.7,
+          "solverMs": 2005,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 5,
+          "km": 42.59,
+          "min": 80.7,
+          "solverMs": 5004,
+          "status": "OPTIMAL"
+        }
+      ],
+      "optimizationTimeMs": {
+        "note": "OSRM table + solver with the backend's 2 s limit; guided local search always uses the whole limit",
+        "repeats": 5,
+        "mean": 2025,
+        "max": 2027,
+        "osrmTableMs": 22
+      }
+    },
+    {
+      "case": "15 stops",
+      "routeType": "open (ends at last stop)",
+      "manual": {
+        "registrationOrder": {
+          "km": 89.72,
+          "min": 141.5
+        },
+        "groupedByZone": {
+          "km": 85.73,
+          "min": 132.2,
+          "order": [
+            1002,
+            1003,
+            1012,
+            1001,
+            1005,
+            1008,
+            1015,
+            1010,
+            1006,
+            1004,
+            1009,
+            1011,
+            1007,
+            1013,
+            1014
+          ]
+        },
+        "nearestNeighbour": {
+          "km": 40.19,
+          "min": 72.8,
+          "order": [
+            1014,
+            1001,
+            1015,
+            1008,
+            1005,
+            1013,
+            1004,
+            1006,
+            1012,
+            1009,
+            1011,
+            1007,
+            1002,
+            1003,
+            1010
+          ]
+        },
+        "randomOrders": {
+          "n": 1000,
+          "meanKm": 97.02,
+          "meanMin": 147.2,
+          "bestKm": 59.53,
+          "worstKm": 128.97
+        }
+      },
+      "optimized": {
+        "km": 31.11,
+        "min": 60.6,
+        "order": [
+          1014,
+          1004,
+          1013,
+          1005,
+          1008,
+          1001,
+          1006,
+          1012,
+          1015,
+          1009,
+          1011,
+          1007,
+          1003,
+          1002,
+          1010
+        ]
+      },
+      "reductionPct": {
+        "vsRegistrationOrder": {
+          "km": 65.3,
+          "min": 57.1
+        },
+        "vsGroupedByZone": {
+          "km": 63.7,
+          "min": 54.1
+        },
+        "vsNearestNeighbour": {
+          "km": 22.6,
+          "min": 16.7
+        },
+        "vsRandomMean": {
+          "km": 67.9,
+          "min": 58.8
+        }
+      },
+      "solutionBySolverTimeLimit": [
+        {
+          "limitS": 1,
+          "km": 31.11,
+          "min": 60.6,
+          "solverMs": 1004,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 2,
+          "km": 31.11,
+          "min": 60.6,
+          "solverMs": 2004,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 5,
+          "km": 31.11,
+          "min": 60.6,
+          "solverMs": 5003,
+          "status": "OPTIMAL"
+        }
+      ],
+      "optimizationTimeMs": {
+        "note": "OSRM table + solver with the backend's 2 s limit; guided local search always uses the whole limit",
+        "repeats": 5,
+        "mean": 2025,
+        "max": 2027,
+        "osrmTableMs": 21
+      }
+    }
+  ]
+}
