@@ -6,11 +6,18 @@ import { Public } from './decorators/public.decorator';
 import { Roles } from './decorators/roles.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 
+const loginRateLimit = () => Number(process.env.LOGIN_RATE_LIMIT) || 5;
+
 @Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) {}
 
+  // Brute-force mitigation: 5 attempts/min per IP, then 429. Rate limit only,
+  // no account lockout. LOGIN_RATE_LIMIT raises it for load tests, where
+  // hundreds of virtual users log in from one address.
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: loginRateLimit, ttl: 60_000 } })
   @Post('login')
   async login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
