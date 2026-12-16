@@ -97,9 +97,14 @@ export class TrackingGateway implements OnGatewayConnection, OnGatewayDisconnect
         driverId: user.driverId,
       };
 
-      // Auto-join tenant room
-      const tenantRoom = `tenant:${user.tenantId}`;
-      client.join(tenantRoom);
+      // Drivers only ever receive their own events: they join their own
+      // driver room and never the tenant room, which carries every driver's
+      // positions, visit events and CDC changes. Everyone else joins the tenant.
+      if (user.role === 'driver') {
+        if (user.driverId) client.join(`driver:${user.driverId}`);
+      } else {
+        client.join(`tenant:${user.tenantId}`);
+      }
 
       // Auto-join admin role room for operational monitoring
       if (user.role === 'admin') {
@@ -133,7 +138,7 @@ export class TrackingGateway implements OnGatewayConnection, OnGatewayDisconnect
     @MessageBody() data: JoinTenantDto,
   ): void {
     const user = client.data.user;
-    if (!user || user.tenantId !== data.tenantId) {
+    if (!user || user.tenantId !== data.tenantId || user.role === 'driver') {
       this.logger.warn(`Client ${client.id} attempted to join unauthorized tenant ${data.tenantId}`);
       client.emit('error', { message: 'Unauthorized tenant access' });
       return;
@@ -179,7 +184,9 @@ export class TrackingGateway implements OnGatewayConnection, OnGatewayDisconnect
     const route = await this.routeRepo.findOne({
       where: { id: data.routeId, tenantId: user?.tenantId },
     });
-    if (!route) {
+    // A driver may only follow a route assigned to them.
+    const foreignRoute = user?.role === 'driver' && route?.driverId !== user.driverId;
+    if (!route || foreignRoute) {
       this.logger.warn(`Client ${client.id} attempted to join unauthorized route ${data.routeId}`);
       client.emit('error', { message: 'Unauthorized route access' });
       return;
@@ -239,7 +246,8 @@ export class TrackingGateway implements OnGatewayConnection, OnGatewayDisconnect
     @ConnectedSocket() client: Socket,
   ): Promise<ActiveDriversResponse> {
     try {
-      const tenantId = client.data.user?.tenantId;
+      const user = client.data.user;
+      const tenantId = user?.tenantId;
       if (!tenantId) return { drivers: [], count: 0 };
 
       // Read the per-tenant active-driver sorted set (score = last-seen ms),
@@ -247,7 +255,10 @@ export class TrackingGateway implements OnGatewayConnection, OnGatewayDisconnect
       // scan and no cross-tenant leak. Opportunistically trim stale members.
       const key = `active:drivers:${tenantId}`;
       const cutoff = Date.now() - ACTIVE_DRIVERS_WINDOW_MS;
-      const drivers = await this.redisService.zrangebyscore(key, cutoff, '+inf');
+      const active = await this.redisService.zrangebyscore(key, cutoff, '+inf');
+      // A driver only learns whether they themselves are active.
+      const drivers =
+        user.role === 'driver' ? active.filter((id) => id === user.driverId) : active;
       await this.redisService.zremrangebyscore(key, '-inf', cutoff);
 
       this.logger.debug(`Client ${client.id} requested active drivers (${drivers.length} in ${tenantId})`);

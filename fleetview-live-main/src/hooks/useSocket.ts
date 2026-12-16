@@ -16,6 +16,7 @@ import { socketService } from '@/lib/socket';
 export function useSocket() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const tenantId = useAuthStore((s) => s.user?.tenantId);
+  const role = useAuthStore((s) => s.user?.role);
   const [isConnected, setIsConnected] = useState(() => socketService.isConnected());
 
   useEffect(() => {
@@ -29,7 +30,9 @@ export function useSocket() {
 
     // connect() reuses the existing live socket if already connected.
     const socket = socketService.connect(token);
-    socketService.joinTenant(tenantId);
+    // Drivers are placed in their own room by the server and are refused the
+    // tenant room, which carries the whole fleet.
+    if (role !== 'driver') socketService.joinTenant(tenantId);
 
     const handleConnect = () => setIsConnected(true);
     const handleDisconnect = () => setIsConnected(false);
@@ -42,7 +45,7 @@ export function useSocket() {
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
     };
-  }, [isAuthenticated, tenantId]);
+  }, [isAuthenticated, tenantId, role]);
 
   return { isConnected };
 }
