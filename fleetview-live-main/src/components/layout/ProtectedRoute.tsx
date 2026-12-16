@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/stores/auth.store';
+import { canAccessPath } from './nav';
+import AccessDenied from '@/pages/AccessDenied';
 
 export function ProtectedRoute() {
-  const { isAuthenticated, isLoading, checkAuth } = useAuthStore();
+  const { isAuthenticated, isLoading, checkAuth, user } = useAuthStore();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     checkAuth();
@@ -19,6 +22,10 @@ export function ProtectedRoute() {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (!canAccessPath(pathname, user?.role)) {
+    return <AccessDenied />;
   }
 
   return <Outlet />;

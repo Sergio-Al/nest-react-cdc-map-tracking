@@ -143,6 +143,10 @@
     "latencyUnknown": "sincronizado",
     "entity": { "accounts": "cuenta", "customers": "cliente", "products": "producto", "orders": "pedido" }
   },
+  "accessDenied": {
+    "title": "No tiene acceso a esta página",
+    "back": "Volver al inicio"
+  },
   "notFound": {
     "title": "Página no encontrada",
     "description": "La ruta solicitada no existe.",
