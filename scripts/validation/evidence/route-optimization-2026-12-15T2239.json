@@ -1,0 +1,1669 @@
+{
+  "generatedAt": "2026-12-16T02:39:12.154Z",
+  "results": [
+    {
+      "case": "8 stops",
+      "routeType": "round trip (returns to depot)",
+      "manual": {
+        "registrationOrder": {
+          "km": 51.77,
+          "min": 82.1
+        },
+        "groupedByZone": {
+          "km": 51.29,
+          "min": 81.5,
+          "order": [
+            1002,
+            1003,
+            1001,
+            1005,
+            1008,
+            1006,
+            1004,
+            1007
+          ]
+        },
+        "nearestNeighbour": {
+          "km": 39.78,
+          "min": 66.6,
+          "order": [
+            1001,
+            1008,
+            1005,
+            1004,
+            1006,
+            1007,
+            1002,
+            1003
+          ]
+        },
+        "randomOrders": {
+          "n": 1000,
+          "meanKm": 59.71,
+          "meanMin": 91.1,
+          "bestKm": 35.91,
+          "worstKm": 76.54
+        }
+      },
+      "optimized": {
+        "km": 33.16,
+        "min": 56.2,
+        "order": [
+          1004,
+          1002,
+          1003,
+          1007,
+          1005,
+          1008,
+          1006,
+          1001
+        ]
+      },
+      "reductionPct": {
+        "vsRegistrationOrder": {
+          "km": 35.9,
+          "min": 31.6
+        },
+        "vsGroupedByZone": {
+          "km": 35.3,
+          "min": 31
+        },
+        "vsNearestNeighbour": {
+          "km": 16.6,
+          "min": 15.6
+        },
+        "vsRandomMean": {
+          "km": 44.5,
+          "min": 38.4
+        }
+      },
+      "solutionBySolverTimeLimit": [
+        {
+          "limitS": 1,
+          "km": 33.16,
+          "min": 56.2,
+          "solverMs": 1005,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 2,
+          "km": 33.16,
+          "min": 56.2,
+          "solverMs": 2004,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 5,
+          "km": 33.16,
+          "min": 56.2,
+          "solverMs": 5007,
+          "status": "OPTIMAL"
+        }
+      ],
+      "optimizationTimeMs": {
+        "note": "OSRM table + solver with the backend's 2 s limit; guided local search always uses the whole limit",
+        "repeats": 5,
+        "mean": 2024,
+        "max": 2031,
+        "osrmTableMs": 15
+      }
+    },
+    {
+      "case": "8 stops",
+      "routeType": "open (ends at last stop)",
+      "manual": {
+        "registrationOrder": {
+          "km": 47.27,
+          "min": 73.5
+        },
+        "groupedByZone": {
+          "km": 39.39,
+          "min": 62,
+          "order": [
+            1002,
+            1003,
+            1001,
+            1005,
+            1008,
+            1006,
+            1004,
+            1007
+          ]
+        },
+        "nearestNeighbour": {
+          "km": 28.01,
+          "min": 47.4,
+          "order": [
+            1001,
+            1008,
+            1005,
+            1004,
+            1006,
+            1007,
+            1002,
+            1003
+          ]
+        },
+        "randomOrders": {
+          "n": 1000,
+          "meanKm": 50.76,
+          "meanMin": 76.3,
+          "bestKm": 22.93,
+          "worstKm": 70.65
+        }
+      },
+      "optimized": {
+        "km": 22.22,
+        "min": 38.2,
+        "order": [
+          1001,
+          1006,
+          1005,
+          1008,
+          1004,
+          1002,
+          1003,
+          1007
+        ]
+      },
+      "reductionPct": {
+        "vsRegistrationOrder": {
+          "km": 53,
+          "min": 48.1
+        },
+        "vsGroupedByZone": {
+          "km": 43.6,
+          "min": 38.4
+        },
+        "vsNearestNeighbour": {
+          "km": 20.7,
+          "min": 19.4
+        },
+        "vsRandomMean": {
+          "km": 56.2,
+          "min": 50
+        }
+      },
+      "solutionBySolverTimeLimit": [
+        {
+          "limitS": 1,
+          "km": 22.22,
+          "min": 38.2,
+          "solverMs": 1004,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 2,
+          "km": 22.22,
+          "min": 38.2,
+          "solverMs": 2005,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 5,
+          "km": 22.22,
+          "min": 38.2,
+          "solverMs": 5004,
+          "status": "OPTIMAL"
+        }
+      ],
+      "optimizationTimeMs": {
+        "note": "OSRM table + solver with the backend's 2 s limit; guided local search always uses the whole limit",
+        "repeats": 5,
+        "mean": 2018,
+        "max": 2021,
+        "osrmTableMs": 16
+      }
+    },
+    {
+      "case": "15 stops",
+      "routeType": "round trip (returns to depot)",
+      "manual": {
+        "registrationOrder": {
+          "km": 94.34,
+          "min": 150.6
+        },
+        "groupedByZone": {
+          "km": 90.26,
+          "min": 140.8,
+          "order": [
+            1002,
+            1003,
+            1012,
+            1001,
+            1005,
+            1008,
+            1015,
+            1010,
+            1006,
+            1004,
+            1009,
+            1011,
+            1007,
+            1013,
+            1014
+          ]
+        },
+        "nearestNeighbour": {
+          "km": 55.38,
+          "min": 98.4,
+          "order": [
+            1014,
+            1001,
+            1015,
+            1008,
+            1005,
+            1013,
+            1004,
+            1006,
+            1012,
+            1009,
+            1011,
+            1007,
+            1002,
+            1003,
+            1010
+          ]
+        },
+        "randomOrders": {
+          "n": 1000,
+          "meanKm": 103.93,
+          "meanMin": 159.5,
+          "bestKm": 63.01,
+          "worstKm": 135.77
+        }
+      },
+      "optimized": {
+        "km": 42.59,
+        "min": 80.7,
+        "order": [
+          1014,
+          1004,
+          1003,
+          1010,
+          1002,
+          1007,
+          1011,
+          1009,
+          1013,
+          1005,
+          1008,
+          1006,
+          1012,
+          1015,
+          1001
+        ]
+      },
+      "reductionPct": {
+        "vsRegistrationOrder": {
+          "km": 54.9,
+          "min": 46.4
+        },
+        "vsGroupedByZone": {
+          "km": 52.8,
+          "min": 42.7
+        },
+        "vsNearestNeighbour": {
+          "km": 23.1,
+          "min": 18
+        },
+        "vsRandomMean": {
+          "km": 59,
+          "min": 49.4
+        }
+      },
+      "solutionBySolverTimeLimit": [
+        {
+          "limitS": 1,
+          "km": 42.59,
+          "min": 80.7,
+          "solverMs": 1005,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 2,
+          "km": 42.59,
+          "min": 80.7,
+          "solverMs": 2004,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 5,
+          "km": 42.59,
+          "min": 80.7,
+          "solverMs": 5004,
+          "status": "OPTIMAL"
+        }
+      ],
+      "optimizationTimeMs": {
+        "note": "OSRM table + solver with the backend's 2 s limit; guided local search always uses the whole limit",
+        "repeats": 5,
+        "mean": 2055,
+        "max": 2108,
+        "osrmTableMs": 21
+      }
+    },
+    {
+      "case": "15 stops",
+      "routeType": "open (ends at last stop)",
+      "manual": {
+        "registrationOrder": {
+          "km": 89.72,
+          "min": 141.5
+        },
+        "groupedByZone": {
+          "km": 85.73,
+          "min": 132.2,
+          "order": [
+            1002,
+            1003,
+            1012,
+            1001,
+            1005,
+            1008,
+            1015,
+            1010,
+            1006,
+            1004,
+            1009,
+            1011,
+            1007,
+            1013,
+            1014
+          ]
+        },
+        "nearestNeighbour": {
+          "km": 40.19,
+          "min": 72.8,
+          "order": [
+            1014,
+            1001,
+            1015,
+            1008,
+            1005,
+            1013,
+            1004,
+            1006,
+            1012,
+            1009,
+            1011,
+            1007,
+            1002,
+            1003,
+            1010
+          ]
+        },
+        "randomOrders": {
+          "n": 1000,
+          "meanKm": 97.02,
+          "meanMin": 147.2,
+          "bestKm": 59.53,
+          "worstKm": 128.97
+        }
+      },
+      "optimized": {
+        "km": 31.11,
+        "min": 60.6,
+        "order": [
+          1014,
+          1004,
+          1013,
+          1005,
+          1008,
+          1001,
+          1006,
+          1012,
+          1015,
+          1009,
+          1011,
+          1007,
+          1003,
+          1002,
+          1010
+        ]
+      },
+      "reductionPct": {
+        "vsRegistrationOrder": {
+          "km": 65.3,
+          "min": 57.1
+        },
+        "vsGroupedByZone": {
+          "km": 63.7,
+          "min": 54.1
+        },
+        "vsNearestNeighbour": {
+          "km": 22.6,
+          "min": 16.7
+        },
+        "vsRandomMean": {
+          "km": 67.9,
+          "min": 58.8
+        }
+      },
+      "solutionBySolverTimeLimit": [
+        {
+          "limitS": 1,
+          "km": 31.11,
+          "min": 60.6,
+          "solverMs": 1004,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 2,
+          "km": 31.11,
+          "min": 60.6,
+          "solverMs": 2004,
+          "status": "OPTIMAL"
+        },
+        {
+          "limitS": 5,
+          "km": 31.11,
+          "min": 60.6,
+          "solverMs": 5003,
+          "status": "OPTIMAL"
+        }
+      ],
+      "optimizationTimeMs": {
+        "note": "OSRM table + solver with the backend's 2 s limit; guided local search always uses the whole limit",
+        "repeats": 5,
+        "mean": 2040,
+        "max": 2065,
+        "osrmTableMs": 22
+      }
+    }
+  ],
+  "sampled": [
+    {
+      "stops": 8,
+      "routeType": "round trip (returns to depot)",
+      "samples": 10,
+      "reductionVsNearestNeighbourPct": {
+        "km": {
+          "mean": 9.6,
+          "sd": 3.8,
+          "min": 1.6,
+          "max": 15.7
+        },
+        "min": {
+          "mean": 7.4,
+          "sd": 4.2,
+          "min": -0.2,
+          "max": 13.3
+        }
+      },
+      "setsWhereOptimizedIsNotShorter": 0,
+      "setsWhereOptimizedTakesLonger": 1,
+      "runs": [
+        {
+          "customers": [
+            1001,
+            1002,
+            1004,
+            1005,
+            1009,
+            1013,
+            1014,
+            1018
+          ],
+          "nearestNeighbour": {
+            "km": 35.77,
+            "min": 64.7
+          },
+          "optimized": {
+            "km": 31.91,
+            "min": 56.9
+          },
+          "reductionPct": {
+            "km": 10.8,
+            "min": 12
+          }
+        },
+        {
+          "customers": [
+            1003,
+            1004,
+            1005,
+            1011,
+            1012,
+            1013,
+            1014,
+            1017
+          ],
+          "nearestNeighbour": {
+            "km": 39.5,
+            "min": 68.4
+          },
+          "optimized": {
+            "km": 35.36,
+            "min": 61.4
+          },
+          "reductionPct": {
+            "km": 10.5,
+            "min": 10.3
+          }
+        },
+        {
+          "customers": [
+            1003,
+            1004,
+            1005,
+            1011,
+            1015,
+            1016,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 42.67,
+            "min": 73.1
+          },
+          "optimized": {
+            "km": 38.76,
+            "min": 69
+          },
+          "reductionPct": {
+            "km": 9.2,
+            "min": 5.7
+          }
+        },
+        {
+          "customers": [
+            1002,
+            1004,
+            1005,
+            1007,
+            1010,
+            1011,
+            1017,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 45.68,
+            "min": 78.3
+          },
+          "optimized": {
+            "km": 40.88,
+            "min": 71.3
+          },
+          "reductionPct": {
+            "km": 10.5,
+            "min": 9
+          }
+        },
+        {
+          "customers": [
+            1003,
+            1005,
+            1007,
+            1009,
+            1015,
+            1016,
+            1017,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 45.92,
+            "min": 78.8
+          },
+          "optimized": {
+            "km": 40.01,
+            "min": 71.4
+          },
+          "reductionPct": {
+            "km": 12.9,
+            "min": 9.4
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1004,
+            1006,
+            1009,
+            1010,
+            1016,
+            1017,
+            1018
+          ],
+          "nearestNeighbour": {
+            "km": 40.45,
+            "min": 71.2
+          },
+          "optimized": {
+            "km": 39.79,
+            "min": 67.3
+          },
+          "reductionPct": {
+            "km": 1.6,
+            "min": 5.5
+          }
+        },
+        {
+          "customers": [
+            1003,
+            1006,
+            1009,
+            1011,
+            1013,
+            1015,
+            1016,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 39.95,
+            "min": 67.4
+          },
+          "optimized": {
+            "km": 36.95,
+            "min": 64.9
+          },
+          "reductionPct": {
+            "km": 7.5,
+            "min": 3.7
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1007,
+            1011,
+            1015,
+            1016,
+            1018
+          ],
+          "nearestNeighbour": {
+            "km": 41.48,
+            "min": 73.1
+          },
+          "optimized": {
+            "km": 38.76,
+            "min": 69.6
+          },
+          "reductionPct": {
+            "km": 6.6,
+            "min": 4.8
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1004,
+            1008,
+            1011,
+            1012,
+            1013,
+            1015,
+            1016
+          ],
+          "nearestNeighbour": {
+            "km": 46.92,
+            "min": 77.7
+          },
+          "optimized": {
+            "km": 39.53,
+            "min": 67.4
+          },
+          "reductionPct": {
+            "km": 15.7,
+            "min": 13.3
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1009,
+            1012,
+            1016,
+            1018
+          ],
+          "nearestNeighbour": {
+            "km": 43.82,
+            "min": 70.3
+          },
+          "optimized": {
+            "km": 39.19,
+            "min": 70.4
+          },
+          "reductionPct": {
+            "km": 10.6,
+            "min": -0.2
+          }
+        }
+      ]
+    },
+    {
+      "stops": 8,
+      "routeType": "open (ends at last stop)",
+      "samples": 10,
+      "reductionVsNearestNeighbourPct": {
+        "km": {
+          "mean": 9.7,
+          "sd": 9.5,
+          "min": 2.9,
+          "max": 32.3
+        },
+        "min": {
+          "mean": 6,
+          "sd": 7.5,
+          "min": -1.8,
+          "max": 22.3
+        }
+      },
+      "setsWhereOptimizedIsNotShorter": 0,
+      "setsWhereOptimizedTakesLonger": 2,
+      "runs": [
+        {
+          "customers": [
+            1001,
+            1002,
+            1004,
+            1005,
+            1009,
+            1013,
+            1014,
+            1018
+          ],
+          "nearestNeighbour": {
+            "km": 22.3,
+            "min": 42.2
+          },
+          "optimized": {
+            "km": 21.64,
+            "min": 40.5
+          },
+          "reductionPct": {
+            "km": 2.9,
+            "min": 4
+          }
+        },
+        {
+          "customers": [
+            1003,
+            1004,
+            1005,
+            1011,
+            1012,
+            1013,
+            1014,
+            1017
+          ],
+          "nearestNeighbour": {
+            "km": 27.73,
+            "min": 49.2
+          },
+          "optimized": {
+            "km": 26.7,
+            "min": 50.1
+          },
+          "reductionPct": {
+            "km": 3.7,
+            "min": -1.8
+          }
+        },
+        {
+          "customers": [
+            1003,
+            1004,
+            1005,
+            1011,
+            1015,
+            1016,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 27.76,
+            "min": 48.1
+          },
+          "optimized": {
+            "km": 26.49,
+            "min": 48.1
+          },
+          "reductionPct": {
+            "km": 4.6,
+            "min": 0
+          }
+        },
+        {
+          "customers": [
+            1002,
+            1004,
+            1005,
+            1007,
+            1010,
+            1011,
+            1017,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 30.5,
+            "min": 52.7
+          },
+          "optimized": {
+            "km": 29.6,
+            "min": 50.3
+          },
+          "reductionPct": {
+            "km": 2.9,
+            "min": 4.6
+          }
+        },
+        {
+          "customers": [
+            1003,
+            1005,
+            1007,
+            1009,
+            1015,
+            1016,
+            1017,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 31.01,
+            "min": 53.9
+          },
+          "optimized": {
+            "km": 27.14,
+            "min": 50.3
+          },
+          "reductionPct": {
+            "km": 12.5,
+            "min": 6.6
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1004,
+            1006,
+            1009,
+            1010,
+            1016,
+            1017,
+            1018
+          ],
+          "nearestNeighbour": {
+            "km": 26.97,
+            "min": 48.7
+          },
+          "optimized": {
+            "km": 25.18,
+            "min": 45.1
+          },
+          "reductionPct": {
+            "km": 6.6,
+            "min": 7.2
+          }
+        },
+        {
+          "customers": [
+            1003,
+            1006,
+            1009,
+            1011,
+            1013,
+            1015,
+            1016,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 25.04,
+            "min": 42.4
+          },
+          "optimized": {
+            "km": 23.49,
+            "min": 42.7
+          },
+          "reductionPct": {
+            "km": 6.2,
+            "min": -0.7
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1007,
+            1011,
+            1015,
+            1016,
+            1018
+          ],
+          "nearestNeighbour": {
+            "km": 26.56,
+            "min": 48.1
+          },
+          "optimized": {
+            "km": 25.14,
+            "min": 46.8
+          },
+          "reductionPct": {
+            "km": 5.4,
+            "min": 2.7
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1004,
+            1008,
+            1011,
+            1012,
+            1013,
+            1015,
+            1016
+          ],
+          "nearestNeighbour": {
+            "km": 32.01,
+            "min": 52.7
+          },
+          "optimized": {
+            "km": 25.81,
+            "min": 44.7
+          },
+          "reductionPct": {
+            "km": 19.4,
+            "min": 15.3
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1009,
+            1012,
+            1016,
+            1018
+          ],
+          "nearestNeighbour": {
+            "km": 36.9,
+            "min": 60.4
+          },
+          "optimized": {
+            "km": 24.99,
+            "min": 46.9
+          },
+          "reductionPct": {
+            "km": 32.3,
+            "min": 22.3
+          }
+        }
+      ]
+    },
+    {
+      "stops": 15,
+      "routeType": "round trip (returns to depot)",
+      "samples": 10,
+      "reductionVsNearestNeighbourPct": {
+        "km": {
+          "mean": 16.4,
+          "sd": 4.8,
+          "min": 8.9,
+          "max": 21.6
+        },
+        "min": {
+          "mean": 12.5,
+          "sd": 3.5,
+          "min": 8,
+          "max": 18.1
+        }
+      },
+      "setsWhereOptimizedIsNotShorter": 0,
+      "setsWhereOptimizedTakesLonger": 0,
+      "runs": [
+        {
+          "customers": [
+            1001,
+            1003,
+            1004,
+            1005,
+            1006,
+            1008,
+            1010,
+            1011,
+            1012,
+            1013,
+            1014,
+            1015,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 58.11,
+            "min": 103.7
+          },
+          "optimized": {
+            "km": 45.97,
+            "min": 86.7
+          },
+          "reductionPct": {
+            "km": 20.9,
+            "min": 16.4
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1005,
+            1007,
+            1008,
+            1009,
+            1010,
+            1012,
+            1013,
+            1014,
+            1015,
+            1016,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 55.51,
+            "min": 93.4
+          },
+          "optimized": {
+            "km": 43.52,
+            "min": 82.1
+          },
+          "reductionPct": {
+            "km": 21.6,
+            "min": 12.1
+          }
+        },
+        {
+          "customers": [
+            1002,
+            1003,
+            1005,
+            1006,
+            1007,
+            1008,
+            1009,
+            1011,
+            1012,
+            1013,
+            1015,
+            1016,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 58.08,
+            "min": 101
+          },
+          "optimized": {
+            "km": 45.78,
+            "min": 87.2
+          },
+          "reductionPct": {
+            "km": 21.2,
+            "min": 13.6
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1004,
+            1005,
+            1006,
+            1009,
+            1010,
+            1011,
+            1013,
+            1014,
+            1015,
+            1016,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 51.1,
+            "min": 94.8
+          },
+          "optimized": {
+            "km": 44.58,
+            "min": 83.8
+          },
+          "reductionPct": {
+            "km": 12.8,
+            "min": 11.6
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1005,
+            1006,
+            1008,
+            1009,
+            1010,
+            1011,
+            1012,
+            1013,
+            1016,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 54.38,
+            "min": 98.3
+          },
+          "optimized": {
+            "km": 44.25,
+            "min": 82.6
+          },
+          "reductionPct": {
+            "km": 18.6,
+            "min": 16
+          }
+        },
+        {
+          "customers": [
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1007,
+            1009,
+            1012,
+            1013,
+            1014,
+            1015,
+            1016,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 53.69,
+            "min": 96.2
+          },
+          "optimized": {
+            "km": 45.66,
+            "min": 87.1
+          },
+          "reductionPct": {
+            "km": 15,
+            "min": 9.5
+          }
+        },
+        {
+          "customers": [
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1008,
+            1009,
+            1010,
+            1011,
+            1013,
+            1014,
+            1015,
+            1016,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 46.18,
+            "min": 85
+          },
+          "optimized": {
+            "km": 41.58,
+            "min": 77.8
+          },
+          "reductionPct": {
+            "km": 10,
+            "min": 8.4
+          }
+        },
+        {
+          "customers": [
+            1002,
+            1003,
+            1004,
+            1006,
+            1007,
+            1008,
+            1009,
+            1010,
+            1011,
+            1012,
+            1013,
+            1014,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 53.11,
+            "min": 95.7
+          },
+          "optimized": {
+            "km": 45.37,
+            "min": 84.8
+          },
+          "reductionPct": {
+            "km": 14.6,
+            "min": 11.4
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1009,
+            1010,
+            1011,
+            1012,
+            1013,
+            1015,
+            1016,
+            1017,
+            1018
+          ],
+          "nearestNeighbour": {
+            "km": 49.56,
+            "min": 93.5
+          },
+          "optimized": {
+            "km": 45.13,
+            "min": 86
+          },
+          "reductionPct": {
+            "km": 8.9,
+            "min": 8
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1006,
+            1007,
+            1008,
+            1009,
+            1010,
+            1011,
+            1013,
+            1014,
+            1016,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 52.82,
+            "min": 95.3
+          },
+          "optimized": {
+            "km": 42.16,
+            "min": 78.1
+          },
+          "reductionPct": {
+            "km": 20.2,
+            "min": 18.1
+          }
+        }
+      ]
+    },
+    {
+      "stops": 15,
+      "routeType": "open (ends at last stop)",
+      "samples": 10,
+      "reductionVsNearestNeighbourPct": {
+        "km": {
+          "mean": 15.5,
+          "sd": 8.8,
+          "min": 5.7,
+          "max": 34
+        },
+        "min": {
+          "mean": 10.2,
+          "sd": 7.2,
+          "min": 1.9,
+          "max": 25
+        }
+      },
+      "setsWhereOptimizedIsNotShorter": 0,
+      "setsWhereOptimizedTakesLonger": 0,
+      "runs": [
+        {
+          "customers": [
+            1001,
+            1003,
+            1004,
+            1005,
+            1006,
+            1008,
+            1010,
+            1011,
+            1012,
+            1013,
+            1014,
+            1015,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 42.92,
+            "min": 78.1
+          },
+          "optimized": {
+            "km": 33.81,
+            "min": 65.3
+          },
+          "reductionPct": {
+            "km": 21.2,
+            "min": 16.3
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1005,
+            1007,
+            1008,
+            1009,
+            1010,
+            1012,
+            1013,
+            1014,
+            1015,
+            1016,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 48.58,
+            "min": 83.5
+          },
+          "optimized": {
+            "km": 32.08,
+            "min": 62.7
+          },
+          "reductionPct": {
+            "km": 34,
+            "min": 25
+          }
+        },
+        {
+          "customers": [
+            1002,
+            1003,
+            1005,
+            1006,
+            1007,
+            1008,
+            1009,
+            1011,
+            1012,
+            1013,
+            1015,
+            1016,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 43.16,
+            "min": 76
+          },
+          "optimized": {
+            "km": 33.6,
+            "min": 67.1
+          },
+          "reductionPct": {
+            "km": 22.2,
+            "min": 11.7
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1004,
+            1005,
+            1006,
+            1009,
+            1010,
+            1011,
+            1013,
+            1014,
+            1015,
+            1016,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 35.91,
+            "min": 69.2
+          },
+          "optimized": {
+            "km": 32.24,
+            "min": 63.4
+          },
+          "reductionPct": {
+            "km": 10.2,
+            "min": 8.4
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1005,
+            1006,
+            1008,
+            1009,
+            1010,
+            1011,
+            1012,
+            1013,
+            1016,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 39.2,
+            "min": 72.7
+          },
+          "optimized": {
+            "km": 32.59,
+            "min": 64.8
+          },
+          "reductionPct": {
+            "km": 16.9,
+            "min": 10.9
+          }
+        },
+        {
+          "customers": [
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1007,
+            1009,
+            1012,
+            1013,
+            1014,
+            1015,
+            1016,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 38.78,
+            "min": 71.2
+          },
+          "optimized": {
+            "km": 33.88,
+            "min": 67.9
+          },
+          "reductionPct": {
+            "km": 12.6,
+            "min": 4.7
+          }
+        },
+        {
+          "customers": [
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1008,
+            1009,
+            1010,
+            1011,
+            1013,
+            1014,
+            1015,
+            1016,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 30.99,
+            "min": 59.4
+          },
+          "optimized": {
+            "km": 29.05,
+            "min": 57.4
+          },
+          "reductionPct": {
+            "km": 6.3,
+            "min": 3.3
+          }
+        },
+        {
+          "customers": [
+            1002,
+            1003,
+            1004,
+            1006,
+            1007,
+            1008,
+            1009,
+            1010,
+            1011,
+            1012,
+            1013,
+            1014,
+            1017,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 37.93,
+            "min": 70.1
+          },
+          "optimized": {
+            "km": 34.76,
+            "min": 68.7
+          },
+          "reductionPct": {
+            "km": 8.3,
+            "min": 1.9
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1005,
+            1006,
+            1009,
+            1010,
+            1011,
+            1012,
+            1013,
+            1015,
+            1016,
+            1017,
+            1018
+          ],
+          "nearestNeighbour": {
+            "km": 34.38,
+            "min": 67.9
+          },
+          "optimized": {
+            "km": 32.43,
+            "min": 65
+          },
+          "reductionPct": {
+            "km": 5.7,
+            "min": 4.2
+          }
+        },
+        {
+          "customers": [
+            1001,
+            1002,
+            1003,
+            1004,
+            1006,
+            1007,
+            1008,
+            1009,
+            1010,
+            1011,
+            1013,
+            1014,
+            1016,
+            1018,
+            1020
+          ],
+          "nearestNeighbour": {
+            "km": 37.64,
+            "min": 69.7
+          },
+          "optimized": {
+            "km": 30.83,
+            "min": 59
+          },
+          "reductionPct": {
+            "km": 18.1,
+            "min": 15.4
+          }
+        }
+      ]
+    }
+  ]
+}

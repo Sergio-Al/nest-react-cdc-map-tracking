@@ -7,11 +7,15 @@
  * what the system recorded:
  *
  *   1. Arrival detection — % of reference events classified correctly. Events
- *      are real stops (must be detected) and pass-bys, where the vehicle drives
- *      through the customer's geofence without stopping (must NOT be detected).
+ *      that must be detected: real stops, including short ones (30–90 s) and
+ *      one made out of the planned order. Events that must NOT be detected:
+ *      pass-bys (the vehicle drives through the customer's geofence without
+ *      stopping), traffic stops (it is held up 30–60 s inside the geofence of
+ *      its next customer and then drives on) and stops just outside the fence.
  *   2. Dwell-time error — |system (departed_at − arrived_at) − reference dwell|.
- *   3. Sequence compliance — % of the planned sequence the system recorded as
- *      executed in the planned order.
+ *   3. Sequence compliance — % of the planned sequence executed in the planned
+ *      order, computed from what the system recorded and, separately, from what
+ *      the vehicles really did.
  *
  * It also replays the same fixes through the previous rule (arrival on the
  * first fix inside the fence, timestamps at detection time) to quantify what
@@ -25,10 +29,11 @@
  * with open visits today are skipped.
  *
  * Usage:
- *   node scripts/validation/arrival-detection-validation.mts            # full run (~60 min)
- *   node scripts/validation/arrival-detection-validation.mts --smoke    # 1 driver, 2 stops
+ *   node scripts/validation/arrival-detection-validation.mts            # full run (~75 min)
+ *   node scripts/validation/arrival-detection-validation.mts --smoke    # 1 driver, 3 stops
  */
 import { parseArgs } from 'node:util';
+import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,19 +53,80 @@ const { values: opts } = parseArgs({
 const API = opts.api!.replace(/\/$/, '') + '/api';
 
 // ── Scenario ─────────────────────────────────────────────────
-// One entry per driver (matched by paired device id). `passBy` lists the stop
-// indexes that get a drive-through before the real stop; `skip` is a stop the
-// driver never visits and reports as skipped.
-type DriverScenario = { device: string; intervalS: number; customers: number[]; passBy: number[]; skip?: number };
+// One entry per driver (matched by paired device id). Indexes refer to the
+// planned stops:
+//   passBy       drive-through of the customer's fence before the real stop;
+//   trafficStop  held up 30–60 s inside the customer's fence, then drives on,
+//                before the real stop;
+//   outsideStop  held up 30–60 s just outside the fence on the way to the stop;
+//   shortDwell   the real stop lasts 30–90 s instead of the regular dwell;
+//   order        the order the driver really follows (default: as planned);
+//   skip         a stop the driver never visits and reports as skipped.
+type DriverScenario = {
+  device: string;
+  intervalS: number;
+  customers: number[];
+  passBy?: number[];
+  trafficStop?: number[];
+  outsideStop?: number[];
+  shortDwell?: number[];
+  order?: number[];
+  skip?: number;
+};
 const SCENARIO: DriverScenario[] = opts.smoke
-  ? [{ device: 'ABC-1234', intervalS: 10, customers: [1001, 1015], passBy: [1] }]
+  ? [
+      {
+        device: 'ABC-1234',
+        intervalS: 10,
+        customers: [1001, 1015, 1008],
+        trafficStop: [0],
+        outsideStop: [1],
+        shortDwell: [0, 1],
+        order: [0, 2, 1],
+      },
+    ]
   : [
-      { device: 'ABC-1234', intervalS: 10, customers: [1001, 1015, 1008, 1005, 1006], passBy: [0, 1, 3] },
-      { device: 'DEV002', intervalS: 30, customers: [1017, 1012, 1019, 1018], passBy: [1, 2], skip: 3 },
-      { device: 'DEV004', intervalS: 10, customers: [1002, 1003, 1007, 1011, 1009], passBy: [0, 2, 4] },
-      { device: 'DEV005', intervalS: 30, customers: [1020, 1013, 1004, 1014], passBy: [1, 3] },
+      {
+        device: 'ABC-1234',
+        intervalS: 10,
+        customers: [1001, 1015, 1008, 1005, 1006],
+        passBy: [0],
+        trafficStop: [1, 3],
+        outsideStop: [4],
+        shortDwell: [2, 4],
+      },
+      {
+        device: 'DEV002',
+        intervalS: 30,
+        customers: [1017, 1012, 1019, 1018],
+        passBy: [2],
+        trafficStop: [1],
+        shortDwell: [0],
+        skip: 3,
+      },
+      {
+        device: 'DEV004',
+        intervalS: 10,
+        customers: [1002, 1003, 1007, 1011, 1009],
+        passBy: [0, 4],
+        trafficStop: [3],
+        shortDwell: [3],
+        order: [0, 2, 1, 3, 4],
+      },
+      {
+        device: 'DEV005',
+        intervalS: 30,
+        customers: [1020, 1013, 1004, 1014],
+        passBy: [2],
+        trafficStop: [1],
+        outsideStop: [3],
+        shortDwell: [1, 2],
+      },
     ];
 const DWELL_RANGE_S: [number, number] = opts.smoke ? [60, 90] : [90, 240];
+const SHORT_DWELL_RANGE_S: [number, number] = [30, 90];
+const HOLD_RANGE_S: [number, number] = [30, 60]; // traffic stops and stops outside the fence
+const OUTSIDE_STOP_GAP_M: [number, number] = [60, 120]; // beyond the fence edge
 const CRUISE_RANGE_KMH: [number, number] = [24, 38];
 const PASS_BY_OVERSHOOT_M = 400; // how far past the fence edge a pass-by continues
 const GPS_NOISE_SD_M = 6;
@@ -104,7 +170,7 @@ type Visit = {
 };
 type Fix = { t: number; lat: number; lon: number; kmh: number };
 type RefEvent = {
-  type: 'stop' | 'pass-by' | 'skipped';
+  type: 'stop' | 'pass-by' | 'traffic-stop' | 'outside-stop' | 'skipped';
   driver: string;
   intervalS: number;
   visitId: string;
@@ -118,6 +184,19 @@ type RefEvent = {
   detectionLatencyS?: number | null;
   falseArrival?: boolean;
   missedArrival?: boolean;
+  /** traffic-stop / outside-stop: how long the vehicle stood still and how far from the customer. */
+  holdS?: number;
+  holdDistanceM?: number;
+  /** traffic-stop: the system showed an arrival while the vehicle was held up (it may withdraw it later). */
+  provisionalArrival?: boolean;
+  /** stop: speeds (km/h) of the fixes sent while parked, kept to explain a missed arrival. */
+  parkedKmh?: number[];
+  /** stop: scripted as a short one (30–90 s). */
+  shortDwell?: boolean;
+  /** stop: made while another planned visit was still pending before it. */
+  outOfOrder?: boolean;
+  /** stop: the visit already carried an arrival recorded during an earlier traffic stop. */
+  arrivedBeforeStop?: boolean;
 };
 
 // ── HTTP ─────────────────────────────────────────────────────
@@ -191,6 +270,14 @@ async function osrm(from: LatLon, to: LatLon): Promise<LatLon[]> {
   const body = (await res.json()) as { code: string; routes?: { geometry: { coordinates: [number, number][] } }[] };
   if (!res.ok || body.code !== 'Ok' || !body.routes?.length) throw new Error(`OSRM ${body.code} for ${url}`);
   return [from, ...body.routes[0].geometry.coordinates.map(([lon, lat]) => ({ lat, lon })), to];
+}
+/** The part of a polyline beyond `fromM` metres. */
+function tail(coords: LatLon[], fromM: number): LatLon[] {
+  const cum = cumulative(coords);
+  const out = [pointAlong(coords, cum, fromM).p];
+  for (let i = 1; i < coords.length; i++) if (cum[i] > fromM) out.push(coords[i]);
+  if (out.length < 2) out.push(coords[coords.length - 1]);
+  return out;
 }
 function truncate(coords: LatLon[], maxM: number): LatLon[] {
   const cum = cumulative(coords);
@@ -285,42 +372,126 @@ class Vehicle {
     };
   }
 
-  /** Drive through the customer's fence without stopping, ending well beyond it. */
-  private async passBy(visit: Visit, c: Customer): Promise<void> {
+  /** Stand still in traffic for `seconds` at the current position. Returns the real duration. */
+  private async hold(seconds: number): Promise<number> {
+    const fromMs = Date.now();
+    while (Date.now() - fromMs < seconds * 1000) {
+      // Stopped in a queue: mostly 0 km/h, sometimes creeping forward.
+      await this.send(this.pos, rnd() < 0.85 ? 0 : uniform(0.5, 3), 0);
+    }
+    return Math.round((Date.now() - fromMs) / 1000);
+  }
+
+  /**
+   * Drive through the customer's fence, ending well beyond it. With
+   * `trafficStop` the vehicle is held up inside the fence on the way through;
+   * otherwise it never stops.
+   */
+  private async passBy(visit: Visit, c: Customer, trafficStop = false): Promise<void> {
     const center = { lat: c.latitude, lon: c.longitude };
     const brg = rad(bearingDeg(this.pos, center));
     const overshoot = c.geofenceRadiusMeters + PASS_BY_OVERSHOOT_M;
     const beyond = offset(center, Math.cos(brg) * overshoot, Math.sin(brg) * overshoot);
-    const coords = [...(await osrm(this.pos, center)), ...(await osrm(center, beyond)).slice(1)];
-    this.log(`➡️  pass-by of #${visit.sequenceNumber} ${c.name} (no stop)`);
+    const approach = await osrm(this.pos, center);
+    const coords = [...approach, ...(await osrm(center, beyond)).slice(1)];
     const fromMs = Date.now();
-    await this.drive(coords);
+    let holdS: number | undefined;
+    let holdDistanceM: number | undefined;
+    let provisionalArrival: boolean | undefined;
+    if (trafficStop) {
+      // Hold-up point: on the street, 20–90 % of the radius short of the customer.
+      const approachM = cumulative(approach).at(-1)!;
+      const cum = cumulative(coords);
+      let at = Math.max(0, approachM - c.geofenceRadiusMeters * uniform(0.2, 0.9));
+      if (distanceM(pointAlong(coords, cum, at).p, center) > c.geofenceRadiusMeters - 10) {
+        at = Math.max(0, approachM - c.geofenceRadiusMeters * 0.2);
+      }
+      this.log(`🚦 traffic stop inside the fence of #${visit.sequenceNumber} ${c.name} (drives on afterwards)`);
+      await this.drive(truncate(coords, at));
+      holdDistanceM = Math.round(distanceM(this.pos, center));
+      holdS = await this.hold(Math.round(uniform(...HOLD_RANGE_S)));
+      provisionalArrival = (await api<Visit>('GET', `/visits/${visit.id}`)).arrivedAt != null;
+      if (provisionalArrival) this.log(`⏳ provisional arrival shown during the traffic stop at ${c.name}`);
+      await this.drive(tail(coords, at));
+    } else {
+      this.log(`➡️  pass-by of #${visit.sequenceNumber} ${c.name} (no stop)`);
+      await this.drive(coords);
+    }
     const toMs = Date.now();
     const after = await api<Visit>('GET', `/visits/${visit.id}`);
     const falseArrival = after.arrivedAt != null;
-    if (falseArrival) this.log(`❌ FALSE ARRIVAL recorded during the pass-by of ${c.name}`);
+    // After a traffic stop the arrival may still be provisional here; the verdict
+    // is settled when the vehicle comes back for the real stop (see stop()).
+    if (falseArrival && !trafficStop) this.log(`❌ FALSE ARRIVAL recorded during the pass-by at ${c.name}`);
     this.events.push({
-      ...this.base('pass-by', visit, c),
+      ...this.base(trafficStop ? 'traffic-stop' : 'pass-by', visit, c),
       fromMs,
       toMs,
       fixesInsideFence: this.fixesInside(c, fromMs, toMs),
       falseArrival,
+      holdS,
+      holdDistanceM,
+      provisionalArrival,
+    });
+  }
+
+  /** On the way to the customer, stand still just outside its fence, then leave the vehicle there. */
+  private async outsideStop(visit: Visit, c: Customer): Promise<void> {
+    const center = { lat: c.latitude, lon: c.longitude };
+    const approach = await osrm(this.pos, center);
+    const cum = cumulative(approach);
+    const approachM = cum.at(-1)!;
+    let at = approachM - c.geofenceRadiusMeters - uniform(...OUTSIDE_STOP_GAP_M);
+    // Streets bend: back off until the point really is outside the fence.
+    while (at > 0 && distanceM(pointAlong(approach, cum, at).p, center) < c.geofenceRadiusMeters + 40) at -= 25;
+    if (at <= 0) {
+      this.log(`(no room for a stop outside the fence of ${c.name} — omitted)`);
+      return;
+    }
+    this.log(`🚦 stop outside the fence of #${visit.sequenceNumber} ${c.name}`);
+    const fromMs = Date.now();
+    await this.drive(truncate(approach, at));
+    const holdDistanceM = Math.round(distanceM(this.pos, center));
+    const holdS = await this.hold(Math.round(uniform(...HOLD_RANGE_S)));
+    const toMs = Date.now();
+    const after = await api<Visit>('GET', `/visits/${visit.id}`);
+    const falseArrival = after.arrivedAt != null;
+    if (falseArrival) this.log(`❌ FALSE ARRIVAL recorded during the stop outside the fence of ${c.name}`);
+    this.events.push({
+      ...this.base('outside-stop', visit, c),
+      fromMs,
+      toMs,
+      fixesInsideFence: this.fixesInside(c, fromMs, toMs),
+      falseArrival,
+      holdS,
+      holdDistanceM,
     });
   }
 
   /** Drive to the customer, park for the scripted dwell, behave like the driver app. */
-  private async stop(visit: Visit, c: Customer): Promise<void> {
+  private async stop(visit: Visit, c: Customer, short: boolean, outOfOrder: boolean): Promise<void> {
     const center = { lat: c.latitude, lon: c.longitude };
     await this.drive(await osrm(this.pos, center));
 
-    const dwellS = Math.round(uniform(...DWELL_RANGE_S));
+    const dwellS = Math.round(uniform(...(short ? SHORT_DWELL_RANGE_S : DWELL_RANGE_S)));
     const a = uniform(0, 2 * Math.PI);
     const d = uniform(0, PARKING_OFFSET_MAX_M);
     const parkedAt = offset(center, Math.cos(a) * d, Math.sin(a) * d);
-    this.log(`🅿️  stop at #${visit.sequenceNumber} ${c.name} — dwell ${dwellS}s`);
+    this.log(
+      `🅿️  stop at #${visit.sequenceNumber} ${c.name} — dwell ${dwellS}s${short ? ' (short)' : ''}${outOfOrder ? ' (OUT OF ORDER)' : ''}`,
+    );
 
     const before = await api<Visit>('GET', `/visits/${visit.id}`);
     const alreadyArrived = before.arrivedAt != null; // a false arrival from the pass-by
+    // Settle the earlier traffic stop at this customer: it is a false arrival only
+    // if the system still holds that arrival when the vehicle really gets here.
+    const held = this.events.find((e) => e.type === 'traffic-stop' && e.visitId === visit.id);
+    if (held) {
+      held.falseArrival = alreadyArrived;
+      if (alreadyArrived) this.log(`❌ FALSE ARRIVAL from the traffic stop still recorded at ${c.name}`);
+      else if (held.provisionalArrival) this.log(`↩️  provisional arrival at ${c.name} was withdrawn`);
+    }
+    const parkedKmh: number[] = [];
     const fromMs = Date.now();
     let detectedMs: number | null = null;
     let status = before.status;
@@ -328,6 +499,7 @@ class Vehicle {
       // Parked GPS speed is mostly 0 with occasional drift.
       const r = rnd();
       const kmh = r < 0.82 ? 0 : r < 0.98 ? uniform(0.5, 4) : uniform(5.5, 8);
+      parkedKmh.push(Math.round(kmh * 10) / 10);
       await this.send(parkedAt, kmh, 0);
       if (detectedMs == null && !alreadyArrived) {
         const cur = await api<Visit>('GET', `/visits/${visit.id}`);
@@ -354,12 +526,21 @@ class Vehicle {
       toMs: Date.now(), // the vehicle pulls away now
       detectionLatencyS: detectedMs == null ? null : Math.round((detectedMs - fromMs) / 1000),
       missedArrival: missed,
+      ...(missed ? { parkedKmh } : {}),
+      shortDwell: short,
+      outOfOrder,
+      arrivedBeforeStop: alreadyArrived,
     });
   }
 
   async run(): Promise<void> {
-    for (let i = 0; i < this.visits.length; i++) {
+    const order = this.sc.order ?? this.visits.map((_, i) => i);
+    const done = new Set<number>();
+    for (const i of order) {
       const visit = this.visits[i];
+      // Out of order: an earlier planned visit is still pending when this one is made.
+      const outOfOrder = this.visits.some((_, j) => j < i && !done.has(j));
+      done.add(i);
       const c = this.customers.get(visit.customerId)!;
       if (this.sc.skip === i) {
         await api('PATCH', `/visits/${visit.id}/status`, { status: 'skipped', notes: 'arrival-detection validation' });
@@ -367,11 +548,13 @@ class Vehicle {
         this.events.push({ ...this.base('skipped', visit, c), fromMs: Date.now(), toMs: Date.now() });
         continue;
       }
-      if (this.sc.passBy.includes(i)) await this.passBy(visit, c);
-      await this.stop(visit, c);
+      if (this.sc.passBy?.includes(i)) await this.passBy(visit, c);
+      if (this.sc.trafficStop?.includes(i)) await this.passBy(visit, c, true);
+      if (this.sc.outsideStop?.includes(i)) await this.outsideStop(visit, c);
+      await this.stop(visit, c, this.sc.shortDwell?.includes(i) ?? false, outOfOrder);
     }
     // Drive off so the last stop's auto-departure fires.
-    const last = this.customers.get(this.visits[this.visits.length - 1].customerId)!;
+    const last = this.customers.get(this.visits[order[order.length - 1]].customerId)!;
     const away = offset(this.pos, 1500, 0);
     await this.drive(truncate(await osrm(this.pos, away), last.geofenceRadiusMeters + DEPARTURE_MARGIN_M + EXIT_EXTRA_M));
     for (let i = 0; i < DEPARTURE_CONSECUTIVE_FIXES + 1; i++) await this.send(this.pos, 0, 0);
@@ -464,8 +647,21 @@ async function main(): Promise<void> {
   let passBys = 0;
   let passBysClean = 0;
   let prevRuleFalse = 0;
+  let trafficStops = 0;
+  let trafficStopsClean = 0;
+  let provisionalWithdrawn = 0;
+  let prevRuleTrafficFalse = 0;
+  let outsideStops = 0;
+  let outsideStopsClean = 0;
+  let shortStops = 0;
+  let shortStopsDetected = 0;
+  let outOfOrderStops = 0;
+  let outOfOrderDetected = 0;
+  let maskedStops = 0;
   let planned = 0;
   let inSequence = 0;
+  let refInSequence = 0;
+  const shortLatencies: number[] = [];
   const dwellErr: number[] = [];
   const prevDwellErr: number[] = [];
   const arrErr: number[] = [];
@@ -487,6 +683,14 @@ async function main(): Promise<void> {
         lastSeq = x.sequenceNumber;
       }
     }
+    // The same count over what the vehicle really did (reference stops, in the order made).
+    let refLastSeq = 0;
+    for (const e of v.events.filter((x) => x.type === 'stop')) {
+      if (e.sequence > refLastSeq) {
+        refInSequence++;
+        refLastSeq = e.sequence;
+      }
+    }
 
     let eligibleFromMs = 0;
     for (const e of v.events) {
@@ -500,15 +704,30 @@ async function main(): Promise<void> {
         radiusM: e.radiusM,
         type: e.type,
       };
-      if (e.type === 'pass-by') {
-        passBys++;
-        if (!e.falseArrival) passBysClean++;
+      if (e.type === 'pass-by' || e.type === 'traffic-stop' || e.type === 'outside-stop') {
         const prev = replayPreviousRule(v.fixes.filter((f) => f.t <= e.toMs), c, eligibleFromMs);
-        if (prev.arrMs != null) prevRuleFalse++;
+        if (e.type === 'pass-by') {
+          passBys++;
+          if (!e.falseArrival) passBysClean++;
+          if (prev.arrMs != null) prevRuleFalse++;
+        } else if (e.type === 'traffic-stop') {
+          trafficStops++;
+          if (!e.falseArrival) trafficStopsClean++;
+          if (!e.falseArrival && e.provisionalArrival) provisionalWithdrawn++;
+          if (prev.arrMs != null) prevRuleTrafficFalse++;
+        } else {
+          outsideStops++;
+          if (!e.falseArrival) outsideStopsClean++;
+        }
         Object.assign(row, {
           window: `${hms(e.fromMs)}–${hms(e.toMs)}`,
+          ...(e.holdS != null ? { stoppedS: e.holdS, stoppedAtMFromCustomer: e.holdDistanceM } : {}),
           fixesInsideFence: e.fixesInsideFence,
-          systemArrival: e.falseArrival ? 'FALSE ARRIVAL' : 'none (correct)',
+          systemArrival: e.falseArrival
+            ? 'FALSE ARRIVAL'
+            : e.provisionalArrival
+              ? 'provisional, withdrawn (correct)'
+              : 'none (correct)',
           previousRule: prev.arrMs != null ? 'false arrival' : 'none',
         });
       } else if (e.type === 'stop') {
@@ -519,6 +738,16 @@ async function main(): Promise<void> {
         // Correct detection: recorded automatically, while the vehicle was really parked there.
         const ok = !e.missedArrival && sysArr != null && sysArr >= e.fromMs - 60_000 && sysArr <= e.toMs;
         if (ok) stopsDetected++;
+        if (e.shortDwell) {
+          shortStops++;
+          if (ok) shortStopsDetected++;
+          if (e.detectionLatencyS != null) shortLatencies.push(e.detectionLatencyS);
+        }
+        if (e.outOfOrder) {
+          outOfOrderStops++;
+          if (ok) outOfOrderDetected++;
+        }
+        if (e.arrivedBeforeStop) maskedStops++;
         if (e.detectionLatencyS != null) latencies.push(e.detectionLatencyS);
         let err: number | null = null;
         if (ok && sysDep != null) {
@@ -533,6 +762,12 @@ async function main(): Promise<void> {
           refArrival: hms(e.fromMs),
           refDeparture: hms(e.toMs),
           refDwellS: Math.round(refDwell),
+          ...(e.shortDwell ? { shortStop: true } : {}),
+          ...(e.outOfOrder ? { outOfOrder: true } : {}),
+          ...(e.arrivedBeforeStop ? { note: 'arrival already recorded during the earlier traffic stop' } : {}),
+          ...(e.missedArrival
+            ? { note: 'not detected; arrival registered by hand to continue the route', parkedFixesKmh: e.parkedKmh }
+            : {}),
           sysArrival: sysArr ? hms(sysArr) : '—',
           sysDeparture: sysDep ? hms(sysDep) : '—',
           sysDwellS: sysArr && sysDep ? Math.round((sysDep - sysArr) / 1000) : null,
@@ -561,8 +796,15 @@ async function main(): Promise<void> {
       max: Math.round(s[s.length - 1] * 10) / 10,
     };
   };
-  const events = stops + passBys;
-  const correct = stopsDetected + passBysClean;
+  const events = stops + passBys + trafficStops + outsideStops;
+  const correct = stopsDetected + passBysClean + trafficStopsClean + outsideStopsClean;
+  const git = (cmd: string) => {
+    try {
+      return execSync(`git ${cmd}`, { cwd: dirname(fileURLToPath(import.meta.url)), encoding: 'utf8' }).trim();
+    } catch {
+      return 'unknown';
+    }
+  };
   const dwell = stat(dwellErr);
   const summary = {
     run: {
@@ -571,6 +813,8 @@ async function main(): Promise<void> {
       localDate: today,
       seed: opts.seed,
       smoke: opts.smoke,
+      commit: git('rev-parse --short HEAD'),
+      uncommittedChanges: git('status --porcelain -- :/tracking-service :/scripts/validation/arrival-detection-validation.mts') !== '',
       kind: 'simulated run through the live pipeline (OsmAnd → Traccar → Kafka → enrichment → PostgreSQL)',
       gpsNoiseSdM: GPS_NOISE_SD_M,
       drivers: vehicles.map(({ sc, driver, routeId, v }) => ({
@@ -589,12 +833,23 @@ async function main(): Promise<void> {
       met: pct(correct, events) >= TARGET_ARRIVAL_PCT,
       realStops: stops,
       realStopsDetected: stopsDetected,
+      shortStops,
+      shortStopsDetected,
+      shortStopDetectionLatencyS: stat(shortLatencies),
+      outOfOrderStops,
+      outOfOrderStopsDetected: outOfOrderDetected,
+      stopsWhoseArrivalWasAlreadyRecordedByATrafficStop: maskedStops,
       passBys,
       passBysWithoutFalseArrival: passBysClean,
+      trafficStopsInsideFence: trafficStops,
+      trafficStopsWithoutFalseArrival: trafficStopsClean,
+      trafficStopsWithProvisionalArrivalWithdrawn: provisionalWithdrawn,
+      stopsOutsideFence: outsideStops,
+      stopsOutsideFenceWithoutFalseArrival: outsideStopsClean,
       detectionLatencyS: stat(latencies),
       previousRule: {
         passBysWithFalseArrival: prevRuleFalse,
-        accuracyPct: pct(stops + (passBys - prevRuleFalse), events),
+        trafficStopsWithFalseArrival: prevRuleTrafficFalse,
       },
     },
     dwellTime: {
@@ -609,6 +864,8 @@ async function main(): Promise<void> {
       plannedVisits: planned,
       executedInPlannedOrder: inSequence,
       pct: pct(inSequence, planned),
+      reference: { executedInPlannedOrder: refInSequence, pct: pct(refInSequence, planned) },
+      matchesReference: inSequence === refInSequence,
       targetPct: TARGET_SEQUENCE_PCT,
       met: pct(inSequence, planned) >= TARGET_SEQUENCE_PCT,
     },
@@ -616,16 +873,22 @@ async function main(): Promise<void> {
 
   const lines = [
     `Arrival-detection validation — ${today} (La Paz)`,
-    `Simulated run through the live pipeline; ${vehicles.length} vehicle(s), GPS noise sd ${GPS_NOISE_SD_M} m, seed ${opts.seed}`,
+    `Simulated run through the live pipeline; ${vehicles.length} vehicle(s), GPS noise sd ${GPS_NOISE_SD_M} m, seed ${opts.seed}, commit ${summary.run.commit}${summary.run.uncommittedChanges ? ' + uncommitted changes' : ''}`,
     '',
     `1. Arrival detection: ${correct}/${events} reference events classified correctly = ${summary.arrivalDetection.accuracyPct} % (target >= ${TARGET_ARRIVAL_PCT} %) ${summary.arrivalDetection.met ? 'MET' : 'NOT MET'}`,
-    `     real stops detected: ${stopsDetected}/${stops}; pass-bys without false arrival: ${passBysClean}/${passBys}`,
+    `     real stops detected: ${stopsDetected}/${stops} (short stops, 30–90 s: ${shortStopsDetected}/${shortStops}; out of planned order: ${outOfOrderDetected}/${outOfOrderStops})`,
+    `     real stops whose arrival had already been recorded by an earlier traffic stop: ${maskedStops}`,
+    `     pass-bys without false arrival: ${passBysClean}/${passBys}`,
+    `     traffic stops inside the fence (30–60 s) without false arrival: ${trafficStopsClean}/${trafficStops}`,
+    `       of which showed a provisional arrival that the system later withdrew: ${provisionalWithdrawn}`,
+    `     stops just outside the fence without false arrival: ${outsideStopsClean}/${outsideStops}`,
     `     detection latency after parking (s): mean ${summary.arrivalDetection.detectionLatencyS.mean}, max ${summary.arrivalDetection.detectionLatencyS.max}`,
-    `     previous rule (first fix inside the fence), same fixes: ${prevRuleFalse}/${passBys} pass-bys recorded as arrivals → ${summary.arrivalDetection.previousRule.accuracyPct} %`,
+    `     previous rule (first fix inside the fence), same fixes: ${prevRuleFalse}/${passBys} pass-bys and ${prevRuleTrafficFalse}/${trafficStops} traffic stops recorded as arrivals`,
     `2. Dwell-time abs error (s): mean ${dwell.mean}, p95 ${dwell.p95}, max ${dwell.max} over ${dwell.n} stops (target <= ${TARGET_DWELL_ERR_S}) ${summary.dwellTime.met ? 'MET' : 'NOT MET'}`,
     `     stops without a recorded departure: ${noDeparture}`,
     `     previous rule, same fixes: mean ${summary.dwellTime.previousRuleAbsErrorS.mean}, max ${summary.dwellTime.previousRuleAbsErrorS.max}`,
     `3. Sequence compliance: ${inSequence}/${planned} planned visits executed in planned order = ${summary.sequenceCompliance.pct} % (target >= ${TARGET_SEQUENCE_PCT} %) ${summary.sequenceCompliance.met ? 'MET' : 'NOT MET'}`,
+    `     what the vehicles really did: ${refInSequence}/${planned} = ${summary.sequenceCompliance.reference.pct} % → the system figure ${inSequence === refInSequence ? 'matches' : 'DOES NOT match'} the reference`,
     '',
     'Per-event detail:',
     ...rows.map((r) => '  ' + JSON.stringify(r)),

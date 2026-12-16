@@ -1,0 +1,23 @@
+Arrival-detection validation — 2026-12-15 (La Paz)
+Simulated run through the live pipeline; 1 vehicle(s), GPS noise sd 6 m, seed 20261213, commit f92a461
+
+1. Arrival detection: 2/5 reference events classified correctly = 40 % (target >= 95 %) NOT MET
+     real stops detected: 1/3 (short stops, 30–90 s: 1/2; out of planned order: 0/1)
+     real stops whose arrival had already been recorded by an earlier traffic stop: 1
+     pass-bys without false arrival: 0/0
+     traffic stops inside the fence (30–60 s) without false arrival: 0/1
+     stops just outside the fence without false arrival: 1/1
+     detection latency after parking (s): mean 30, max 30
+     previous rule (first fix inside the fence), same fixes: 0/0 pass-bys and 1/1 traffic stops recorded as arrivals
+2. Dwell-time abs error (s): mean 9.9, p95 9.9, max 9.9 over 1 stops (target <= 180) MET
+     stops without a recorded departure: 0
+     previous rule, same fixes: mean 69.9, max 129.9
+3. Sequence compliance: 2/3 planned visits executed in planned order = 66.7 % (target >= 85 %) NOT MET
+     what the vehicles really did: 2/3 = 66.7 % → the system figure matches the reference
+
+Per-event detail:
+  {"driver":"John Smith","intervalS":10,"seq":1,"customer":"Farmacia Bolivia","radiusM":80,"type":"traffic-stop","window":"22:40:21–22:44:41","stoppedS":60,"stoppedAtMFromCustomer":35,"fixesInsideFence":13,"systemArrival":"FALSE ARRIVAL","previousRule":"false arrival"}
+  {"driver":"John Smith","intervalS":10,"seq":1,"customer":"Farmacia Bolivia","radiusM":80,"type":"stop","refArrival":"22:48:11","refDeparture":"22:48:51","refDwellS":40,"shortStop":true,"note":"arrival already recorded during the earlier traffic stop","sysArrival":"22:41:51","sysDeparture":"22:43:31","sysDwellS":100,"detected":false,"detectionLatencyS":null,"dwellErrorS":null,"previousRuleDwellErrorS":130}
+  {"driver":"John Smith","intervalS":10,"seq":3,"customer":"Oficinas BCP Prado","radiusM":80,"type":"stop","refArrival":"22:52:52","refDeparture":"22:54:12","refDwellS":80,"outOfOrder":true,"note":"not detected; arrival registered by hand to continue the route","sysArrival":"22:54:12","sysDeparture":"22:54:22","sysDwellS":10,"detected":false,"detectionLatencyS":null,"dwellErrorS":null,"previousRuleDwellErrorS":50}
+  {"driver":"John Smith","intervalS":10,"seq":2,"customer":"Libreria Gisbert","radiusM":60,"type":"outside-stop","window":"22:54:12–22:58:42","stoppedS":60,"stoppedAtMFromCustomer":124,"fixesInsideFence":1,"systemArrival":"none (correct)","previousRule":"false arrival"}
+  {"driver":"John Smith","intervalS":10,"seq":2,"customer":"Libreria Gisbert","radiusM":60,"type":"stop","refArrival":"22:59:02","refDeparture":"23:00:12","refDwellS":70,"shortStop":true,"sysArrival":"22:59:02","sysDeparture":"23:00:22","sysDwellS":80,"detected":true,"detectionLatencyS":30,"dwellErrorS":10,"previousRuleDwellErrorS":30}

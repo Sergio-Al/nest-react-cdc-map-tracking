@@ -17,6 +17,12 @@
  *     line — what a person does by eye on a map; the strongest manual baseline;
  *   - random orders: 1,000 seeded permutations (mean / best / worst).
  *
+ * One fixed set of customers per size says little about how much the result
+ * depends on which customers are on the route, so the comparison against the
+ * nearest-neighbour order is repeated over `--samples` random customer sets
+ * per size (seeded; drawn from the seeded La Paz customers, depot excluded) and
+ * the mean and standard deviation of the reduction are reported.
+ *
  * Distances and times are OSRM estimates over the OpenStreetMap road network
  * (free-flow speeds; no traffic, no elevation). They are planned figures, not
  * measurements of driven routes.
@@ -37,6 +43,8 @@ const { values: opts } = parseArgs({
     password: { type: 'string', default: 'admin123' },
     tenant: { type: 'string', default: 'tenant-1' },
     repeats: { type: 'string', default: '5' },
+    samples: { type: 'string', default: '10' },
+    'sample-seed': { type: 'string', default: '20261215' },
   },
 });
 
@@ -53,6 +61,9 @@ const BACKEND_TIME_LIMIT_S = 2; // same as the backend
 const TIME_LIMITS_S = [1, 2, 5];
 const RANDOM_ORDERS = 1000;
 const REPEATS = Number(opts.repeats);
+const SAMPLES = Number(opts.samples);
+const SAMPLE_SIZES = [8, 15];
+const SAMPLE_POOL_IDS: [number, number] = [1001, 1020]; // seeded La Paz customers
 
 type Customer = { id: number; name: string; zone: string | null; latitude: number; longitude: number };
 type SolverResponse = {
@@ -70,6 +81,35 @@ function rnd(): number {
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** Nearest-neighbour order by straight-line distance, starting at the depot (index 0). */
+function nearestNeighbour(points: Customer[]): number[] {
+  const order: number[] = [];
+  const remaining = new Set(points.map((_, i) => i).slice(1));
+  let at = 0;
+  while (remaining.size) {
+    let best = -1;
+    let bestD = Infinity;
+    for (const i of remaining) {
+      const d = straightLineM(points[at], points[i]);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    order.push(best);
+    remaining.delete(best);
+    at = best;
+  }
+  return order;
+}
+
+function meanSd(xs: number[]): { mean: number; sd: number; min: number; max: number } {
+  const r1 = (x: number) => Math.round(x * 10) / 10;
+  const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const sd = xs.length > 1 ? Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (xs.length - 1)) : 0;
+  return { mean: r1(mean), sd: r1(sd), min: r1(Math.min(...xs)), max: r1(Math.max(...xs)) };
 }
 
 async function loadCustomers(): Promise<Map<number, Customer>> {
@@ -187,23 +227,7 @@ async function main(): Promise<void> {
       const byZone = [...idx].sort(
         (a, b) => (points[a].zone ?? '').localeCompare(points[b].zone ?? '') || points[a].id - points[b].id,
       );
-      const nearest: number[] = [];
-      const remaining = new Set(idx);
-      let at = 0;
-      while (remaining.size) {
-        let best = -1;
-        let bestD = Infinity;
-        for (const i of remaining) {
-          const d = straightLineM(points[at], points[i]);
-          if (d < bestD) {
-            bestD = d;
-            best = i;
-          }
-        }
-        nearest.push(best);
-        remaining.delete(best);
-        at = best;
-      }
+      const nearest = nearestNeighbour(points);
       const randomCosts: { m: number; s: number }[] = [];
       for (let r = 0; r < RANDOM_ORDERS; r++) {
         const p = [...idx];
@@ -291,12 +315,87 @@ async function main(): Promise<void> {
     }
   }
 
+  // ── Repeated over random customer sets ──
+  // Own generator, so the figures above do not depend on --samples.
+  let sampleSeed = Number(opts['sample-seed']) >>> 0;
+  const sampleRnd = (): number => {
+    sampleSeed = (sampleSeed + 0x6d2b79f5) >>> 0;
+    let t = sampleSeed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  // Only the seeded La Paz customers: the tenant also holds demo customers in
+  // other cities, which OSRM would snap to the edge of the Bolivia extract.
+  const pool = [...customers.values()]
+    .filter((c) => c.id >= SAMPLE_POOL_IDS[0] && c.id <= SAMPLE_POOL_IDS[1] && c.id !== DEPOT_ID)
+    .sort((a, b) => a.id - b.id);
+  const sampled: Record<string, unknown>[] = [];
+  if (SAMPLES > 0) {
+    lines.push(
+      '',
+      `Repeated over ${SAMPLES} random customer sets per size (drawn from ${pool.length} customers, seed ${opts['sample-seed']}); optimized vs nearest neighbour, solver limit ${BACKEND_TIME_LIMIT_S} s`,
+    );
+  }
+  for (const size of SAMPLES > 0 ? SAMPLE_SIZES : []) {
+    const sets: Customer[][] = [];
+    const seen = new Set<string>();
+    while (sets.length < SAMPLES) {
+      const p = [...pool];
+      for (let i = p.length - 1; i > 0; i--) {
+        const j = Math.floor(sampleRnd() * (i + 1));
+        [p[i], p[j]] = [p[j], p[i]];
+      }
+      const set = p.slice(0, size).sort((a, b) => a.id - b.id);
+      const key = set.map((c) => c.id).join(',');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      sets.push(set);
+    }
+    for (const returnToDepot of [true, false]) {
+      const runs: Record<string, unknown>[] = [];
+      for (const set of sets) {
+        const points = [depot, ...set];
+        const { dist, time } = await osrmTable(points);
+        const nn = cost(nearestNeighbour(points), dist, time, returnToDepot);
+        const r = await solve(dist, time, returnToDepot, BACKEND_TIME_LIMIT_S);
+        const opt = cost(r.order, dist, time, returnToDepot);
+        runs.push({
+          customers: set.map((c) => c.id),
+          nearestNeighbour: { km: km(nn.m), min: min(nn.s) },
+          optimized: { km: km(opt.m), min: min(opt.s) },
+          reductionPct: { km: pctLess(nn.m, opt.m), min: pctLess(nn.s, opt.s) },
+        });
+      }
+      const red = (k: 'km' | 'min') => runs.map((x) => (x.reductionPct as { km: number; min: number })[k]);
+      const kmStat = meanSd(red('km'));
+      const minStat = meanSd(red('min'));
+      const routeType = returnToDepot ? 'round trip (returns to depot)' : 'open (ends at last stop)';
+      sampled.push({
+        stops: size,
+        routeType,
+        samples: SAMPLES,
+        reductionVsNearestNeighbourPct: { km: kmStat, min: minStat },
+        setsWhereOptimizedIsNotShorter: red('km').filter((x) => x <= 0).length,
+        setsWhereOptimizedTakesLonger: red('min').filter((x) => x < 0).length,
+        runs,
+      });
+      lines.push(
+        `  ${size} stops — ${routeType}`,
+        `    distance reduction: mean ${kmStat.mean} %, sd ${kmStat.sd}, min ${kmStat.min} %, max ${kmStat.max} %`,
+        `    driving-time reduction: mean ${minStat.mean} %, sd ${minStat.sd}, min ${minStat.min} %, max ${minStat.max} %`,
+        `    per set (km %): ${red('km').join(', ')}`,
+        `    per set (min %): ${red('min').join(', ')}`,
+      );
+    }
+  }
+
   console.log(lines.join('\n'));
   const dir = join(dirname(fileURLToPath(import.meta.url)), 'evidence');
   mkdirSync(dir, { recursive: true });
   const stamp = new Date(Date.now() - 4 * 3600 * 1000).toISOString().slice(0, 16).replace(':', '');
   const baseName = join(dir, `route-optimization-${stamp}`);
-  writeFileSync(`${baseName}.json`, JSON.stringify({ generatedAt: new Date().toISOString(), results }, null, 2));
+  writeFileSync(`${baseName}.json`, JSON.stringify({ generatedAt: new Date().toISOString(), results, sampled }, null, 2));
   writeFileSync(`${baseName}.txt`, lines.join('\n') + '\n');
   console.log(`\nEvidence written to ${baseName}.{json,txt}`);
 }
