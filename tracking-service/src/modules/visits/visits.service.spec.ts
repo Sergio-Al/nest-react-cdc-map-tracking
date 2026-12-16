@@ -352,6 +352,30 @@ describe('VisitsService', () => {
     });
   });
 
+  describe('withdrawArrival', () => {
+    it('returns an unconfirmed arrival to pending and clears its arrival time', async () => {
+      visitRepo.findOne.mockResolvedValue(
+        makeVisit({ status: 'arrived', arrivedAt: new Date('2026-09-26T14:00:00Z') }),
+      );
+
+      await expect(service.withdrawArrival('visit-1')).resolves.toBe(true);
+
+      expect(visitRepo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'pending', arrivedAt: null }),
+      );
+    });
+
+    it('leaves a visit the driver already moved on', async () => {
+      visitRepo.findOne.mockResolvedValue(
+        makeVisit({ status: 'in_progress', arrivedAt: new Date('2026-09-26T14:00:00Z') }),
+      );
+
+      await expect(service.withdrawArrival('visit-1')).resolves.toBe(false);
+
+      expect(visitRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe('markDeparted', () => {
     const arrivedAt = new Date('2026-09-26T14:00:00Z');
 

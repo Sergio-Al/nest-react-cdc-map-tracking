@@ -249,6 +249,25 @@ export class VisitsService {
   }
 
   /**
+   * Undo a geofence auto-arrival that turned out to be a brief hold-up near the
+   * customer. Only a visit still in plain 'arrived' qualifies — once the driver
+   * or a dispatcher has moved it on, the arrival stands. Returns whether it was
+   * withdrawn.
+   */
+  async withdrawArrival(id: string): Promise<boolean> {
+    const visit = await this.findById(id);
+    if (visit.status !== 'arrived' || visit.departedAt) return false;
+
+    visit.status = 'pending';
+    visit.arrivedAt = null;
+    const saved = await this.visitRepo.save(visit);
+    await this.publishVisitEvent(saved, 'arrived');
+    await this.routesService.syncStatusFromVisits(saved.routeId);
+    this.logger.log(`Visit ${id} arrival withdrawn: arrived → pending`);
+    return true;
+  }
+
+  /**
    * Auto-departure: called when driver leaves customer geofence
    */
   async markDeparted(id: string, departedAt?: Date): Promise<void> {

@@ -54,3 +54,13 @@ export const hasFeature = (
 /** True when `pathname` is the active route for `to` ("/" matches exactly). */
 export const isActiveRoute = (pathname: string, to: string): boolean =>
   to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
+
+/**
+ * True when `role` may open `pathname`. Paths that match no nav item are not
+ * role-restricted. Used by ProtectedRoute so a hidden menu item cannot be
+ * reached by typing its address.
+ */
+export const canAccessPath = (pathname: string, role?: string | null): boolean => {
+  const item = navItems.find((i) => i.to !== "/" && isActiveRoute(pathname, i.to));
+  return !item || canSee(item, role);
+};

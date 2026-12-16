@@ -39,6 +39,12 @@ const DEPARTURE_CONSECUTIVE_FIXES = 3;
 const ARRIVAL_MAX_SPEED_KMH = 5;
 const ARRIVAL_MIN_STOP_S = 20;
 const ARRIVAL_MIN_DWELL_S = 120;
+// An arrival confirmed by a stop is provisional: a vehicle held up in traffic
+// next to the customer stops inside the fence too. If it then leaves the fence
+// less than this long after arriving, and nobody acted on the visit meanwhile
+// (it is still plain 'arrived'), the arrival is withdrawn and the visit goes
+// back to pending, so the real stop can still be detected later.
+const ARRIVAL_MIN_VISIT_S = 120;
 // A fix timestamp further than this from the server clock is not trusted for
 // backdating arrival/departure times (device clock skew, replayed buffers).
 const MAX_FIX_CLOCK_SKEW_MS = 10 * 60 * 1000;
@@ -70,6 +76,8 @@ export class EnrichmentService implements OnModuleInit, OnModuleDestroy {
 
   /** Unconfirmed arrivals per visit id (driver inside the fence, stop not yet confirmed). */
   private arrivalCandidates = new Map<string, ArrivalCandidate>();
+  /** Visits arrived by the geofence and not yet departed → their arrival time (ms). */
+  private provisionalArrivals = new Map<string, number>();
 
   /** Buffer of enriched rows pending a batched TimescaleDB write. */
   private timescaleBuffer: EnrichedPositionRow[] = [];
@@ -255,6 +263,7 @@ export class EnrichmentService implements OnModuleInit, OnModuleDestroy {
               try {
                 await this.visitsService.markArrived(nextVisit!.id, new Date(arrivedAtMs));
                 visitAutoArrival = true;
+                this.provisionalArrivals.set(nextVisit!.id, arrivedAtMs);
                 this.logger.log(
                   `Auto-arrival: driver ${driverName} arrived at ${customer.name} (visit ${nextVisit!.id})`,
                 );
@@ -413,6 +422,21 @@ export class EnrichmentService implements OnModuleInit, OnModuleDestroy {
       // Dated at the first fix of the outside streak — when the driver actually
       // left — not at the fix that confirmed it.
       this.departureStreaks.delete(onSite.id);
+      const autoArrivedAtMs = this.provisionalArrivals.get(onSite.id);
+      this.provisionalArrivals.delete(onSite.id);
+      if (
+        autoArrivedAtMs != null &&
+        onSite.status === 'arrived' &&
+        streak.firstOutsideMs - autoArrivedAtMs < ARRIVAL_MIN_VISIT_S * 1000
+      ) {
+        // A brief stop nobody confirmed: a hold-up next to the customer, not a visit.
+        if (await this.visitsService.withdrawArrival(onSite.id)) {
+          this.logger.log(
+            `Arrival withdrawn: driver ${driverName} only paused near ${customer.name} (visit ${onSite.id})`,
+          );
+          return;
+        }
+      }
       await this.visitsService.markDeparted(onSite.id, new Date(streak.firstOutsideMs));
       this.logger.log(
         `Auto-departure: driver ${driverName} left ${customer.name} (visit ${onSite.id})`,

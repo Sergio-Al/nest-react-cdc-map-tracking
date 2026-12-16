@@ -143,6 +143,10 @@
     "latencyUnknown": "synced",
     "entity": { "accounts": "account", "customers": "customer", "products": "product", "orders": "order" }
   },
+  "accessDenied": {
+    "title": "You do not have access to this page",
+    "back": "Back to home"
+  },
   "notFound": {
     "title": "Page not found",
     "description": "The requested route does not exist.",

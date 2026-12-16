@@ -54,6 +54,7 @@ describe('EnrichmentService', () => {
     getOnSiteVisitForDriver: jest.Mock;
     markArrived: jest.Mock;
     markDeparted: jest.Mock;
+    withdrawArrival: jest.Mock;
   };
   let routesService: { findActiveRouteIdByDriver: jest.Mock };
   let timescale: { insertEnrichedPositionBatch: jest.Mock };
@@ -86,6 +87,7 @@ describe('EnrichmentService', () => {
       getOnSiteVisitForDriver: jest.fn().mockResolvedValue(null),
       markArrived: jest.fn().mockResolvedValue(undefined),
       markDeparted: jest.fn().mockResolvedValue(undefined),
+      withdrawArrival: jest.fn().mockResolvedValue(true),
     };
     routesService = { findActiveRouteIdByDriver: jest.fn().mockResolvedValue(null) };
     timescale = { insertEnrichedPositionBatch: jest.fn().mockResolvedValue(undefined) };
@@ -457,6 +459,81 @@ describe('EnrichmentService', () => {
   });
 
   // ── Geofence auto-departure ──────────────────────────────
+
+  describe('provisional arrival', () => {
+    const T0 = Date.parse('2026-08-23T12:00:00.000Z');
+    const atCustomer = { latitude: CUSTOMER.latitude, longitude: CUSTOMER.longitude };
+    const farAway = { latitude: CUSTOMER.latitude + 0.005, longitude: CUSTOMER.longitude };
+    const fix = (sec: number, raw: Partial<RawGpsPosition>) =>
+      payloadFor({ ...raw, deviceTime: new Date(T0 + sec * 1000).toISOString() });
+
+    /** Stop at the customer from T0 until the geofence arrives the visit, then mark it on site. */
+    async function autoArrive(status = 'arrived') {
+      visitsService.getNextVisitForDriver.mockResolvedValue({
+        id: 'visit-1',
+        status: 'pending',
+        customerId: CUSTOMER.id,
+      });
+      await handler(fix(0, { ...atCustomer, speed: 0 }));
+      await handler(fix(20, { ...atCustomer, speed: 0 }));
+      expect(visitsService.markArrived).toHaveBeenCalledWith('visit-1', new Date(T0));
+      visitsService.getNextVisitForDriver.mockResolvedValue(null);
+      visitsService.getOnSiteVisitForDriver.mockResolvedValue({
+        id: 'visit-1',
+        status,
+        customerId: CUSTOMER.id,
+      });
+    }
+
+    beforeEach(() => {
+      jest.setSystemTime(T0);
+      customerCache.getById.mockResolvedValue(CUSTOMER);
+    });
+
+    it('withdraws the arrival when the vehicle drives off after a brief unconfirmed stop', async () => {
+      await autoArrive();
+      for (const sec of [60, 70, 80]) await handler(fix(sec, { ...farAway, speed: 30 }));
+
+      expect(visitsService.withdrawArrival).toHaveBeenCalledWith('visit-1');
+      expect(visitsService.markDeparted).not.toHaveBeenCalled();
+    });
+
+    it('keeps the arrival when the driver stayed long enough', async () => {
+      await autoArrive();
+      for (const sec of [150, 160, 170]) await handler(fix(sec, { ...farAway, speed: 30 }));
+
+      expect(visitsService.withdrawArrival).not.toHaveBeenCalled();
+      expect(visitsService.markDeparted).toHaveBeenCalledWith('visit-1', new Date(T0 + 150_000));
+    });
+
+    it('keeps a brief stop the driver acted on', async () => {
+      await autoArrive('completed');
+      for (const sec of [60, 70, 80]) await handler(fix(sec, { ...farAway, speed: 30 }));
+
+      expect(visitsService.withdrawArrival).not.toHaveBeenCalled();
+      expect(visitsService.markDeparted).toHaveBeenCalledWith('visit-1', new Date(T0 + 60_000));
+    });
+
+    it('never withdraws an arrival the geofence did not make', async () => {
+      visitsService.getOnSiteVisitForDriver.mockResolvedValue({
+        id: 'visit-1',
+        status: 'arrived',
+        customerId: CUSTOMER.id,
+      });
+      for (const sec of [60, 70, 80]) await handler(fix(sec, { ...farAway, speed: 30 }));
+
+      expect(visitsService.withdrawArrival).not.toHaveBeenCalled();
+      expect(visitsService.markDeparted).toHaveBeenCalled();
+    });
+
+    it('records the departure when the visit can no longer be withdrawn', async () => {
+      visitsService.withdrawArrival.mockResolvedValue(false);
+      await autoArrive();
+      for (const sec of [60, 70, 80]) await handler(fix(sec, { ...farAway, speed: 30 }));
+
+      expect(visitsService.markDeparted).toHaveBeenCalledWith('visit-1', new Date(T0 + 60_000));
+    });
+  });
 
   describe('geofence auto-departure', () => {
     const onSiteVisit = { id: 'visit-1', status: 'completed', customerId: CUSTOMER.id };
